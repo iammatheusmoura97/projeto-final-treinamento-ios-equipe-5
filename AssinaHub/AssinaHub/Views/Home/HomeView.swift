@@ -21,6 +21,16 @@ struct HomeView: View {
                     }
                 }
 
+                NavigationLink {
+                    HistoryView()
+                } label: {
+                    Label("Histórico de pagamentos", systemImage: "clock.arrow.circlepath")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .padding(.top, 24)
+
                 Spacer()
 
                 Button("Sair", role: .destructive) {
