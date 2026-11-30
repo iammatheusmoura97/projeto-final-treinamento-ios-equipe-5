@@ -3,6 +3,8 @@ import SwiftUI
 @main
 struct AssinaHubApp: App {
     @State private var authentication = AuthenticationService()
+    @AppStorage(AppTheme.appearanceKey)
+    private var appearance: AppAppearance = .system
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +16,7 @@ struct AssinaHubApp: App {
                 }
             }
             .environment(authentication)
+            .preferredColorScheme(appearance.colorScheme)
         }
     }
 }
