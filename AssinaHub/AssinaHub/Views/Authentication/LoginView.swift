@@ -9,33 +9,72 @@ struct LoginView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Conta demo") {
-                    TextField("E-mail", text: $email)
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .textFieldStyle(.automatic)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Image(systemName: "creditcard.fill")
+                        .font(.title2)
+                        .foregroundStyle(Color.accentColor)
+                        .padding(16)
+                        .background(
+                            Color.accentColor.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 16)
+                        )
+                        .accessibilityHidden(true)
 
-                    SecureField("Senha", text: $password)
+                    Text("AssinaHub")
+                        .font(.largeTitle.bold())
+
+                    Text("Organize suas assinaturas e saiba o que vence a seguir.")
+                        .foregroundStyle(.secondary)
                 }
 
-                Section {
-                    Button(isSigningIn ? "Entrando…" : "Entrar") {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("E-mail").font(.subheadline.weight(.semibold))
+                        TextField("Seu e-mail", text: $email)
+                            .accessibilityLabel("E-mail")
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(14)
+                            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Senha").font(.subheadline.weight(.semibold))
+                        SecureField("Sua senha", text: $password)
+                            .accessibilityLabel("Senha")
+                            .padding(14)
+                            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+
+                    Button {
                         Task { await signIn() }
+                    } label: {
+                        Text(isSigningIn ? "Entrando…" : "Entrar")
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(email.isEmpty || password.isEmpty || isSigningIn)
 
                     if let errorMessage {
-                        Text(errorMessage)
+                        Label(errorMessage, systemImage: "exclamationmark.circle")
+                            .font(.footnote)
                             .foregroundStyle(.red)
                     }
+
+                    Text("Modo demonstração")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("AssinaHub")
+            .padding(24)
+            .padding(.top, 24)
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
         }
+        .background(AppTheme.background.ignoresSafeArea())
     }
 
     private func signIn() async {
