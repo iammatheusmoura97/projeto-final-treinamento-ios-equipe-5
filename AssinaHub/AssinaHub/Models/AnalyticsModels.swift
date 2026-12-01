@@ -141,7 +141,18 @@ struct SmartTip {
 }
 
 extension MockSubscription.Category {
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .sports: return "Esportes"
+        case .news: return "Notícias"
+        case .entertainment: return "Entretenimento"
+        case .lifestyle: return "Estilo de vida"
+        case .technology: return "Tecnologia"
+        case .finance: return "Finanças"
+        case .politics: return "Política"
+        case .other: return "Outros"
+        }
+    }
 
     var systemImage: String {
         switch self {

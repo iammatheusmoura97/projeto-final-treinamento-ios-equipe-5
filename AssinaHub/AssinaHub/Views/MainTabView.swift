@@ -15,7 +15,7 @@ struct MainTabView: View {
                         .navigationTitle("Assinaturas")
                 }
             }
-            Tab("Analytics", systemImage: "chart.bar.xaxis") {
+            Tab("Dashboard", systemImage: "chart.bar.xaxis") {
                 NavigationStack { AnalyticsView() }
             }
             Tab("Configurações", systemImage: "gearshape") {

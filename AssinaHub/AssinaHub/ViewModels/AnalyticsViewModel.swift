@@ -99,10 +99,10 @@ final class AnalyticsViewModel {
 
         let days = Calendar.current.dateComponents([.day], from: .now, to: renewalDate).day ?? 0
         let price = subscription.price.formatted(.currency(code: subscription.currency.rawValue))
-        let when = days <= 0 ? "today" : days == 1 ? "tomorrow" : "in \(days) days"
+        let when = days <= 0 ? "hoje" : days == 1 ? "amanhã" : "em \(days) dias"
         return SmartTip(
-            title: "Smart Tip",
-            message: "\(subscription.name) renews \(when) for \(price). Cancel it before then if you don't use it."
+            title: "Dica inteligente",
+            message: "\(subscription.name) renova \(when) por \(price). Cancele antes disso se não estiver usando."
         )
     }
 }
