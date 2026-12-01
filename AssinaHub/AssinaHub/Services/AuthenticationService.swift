@@ -6,40 +6,24 @@ import Observation
 final class AuthenticationService {
     private(set) var currentUser: AppUser?
 
-    var isAuthenticated: Bool {
-        currentUser != nil
-    }
+    var isAuthenticated: Bool { currentUser != nil }
 
+    // Validação temporária para teste local. Não autentica uma conta real.
     @discardableResult
     func signIn(email: String, password: String) async throws -> AppUser {
-        let normalizedEmail = email
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-
-        guard normalizedEmail == "demo@assinahub.com",
-              password == "demo123" else {
+        let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard normalizedEmail == "demo@assinahub.com", password == "demo123" else {
             throw SignInError.invalidCredentials
         }
-
-        let user = AppUser(
-            id: "demo-user",
-            name: "Conta demo",
-            email: normalizedEmail
-        )
-
+        let user = AppUser(id: "demo-user", name: "Conta demo", email: normalizedEmail)
         currentUser = user
         return user
     }
 
-    func logout() {
-        currentUser = nil
-    }
+    func logout() { currentUser = nil }
 
     private enum SignInError: LocalizedError {
         case invalidCredentials
-
-        var errorDescription: String? {
-            "E-mail ou senha incorretos para a conta demo."
-        }
+        var errorDescription: String? { "E-mail ou senha incorretos para a conta demo." }
     }
 }
