@@ -1,17 +1,20 @@
 import SwiftUI
 
 @main
+@MainActor
 struct AssinaHubApp: App {
     @State private var authentication = AuthenticationService()
-    @AppStorage(AppTheme.appearanceKey) private var appearance: AppAppearance = .system
+
+    @AppStorage(AppTheme.appearanceKey)
+    private var appearance: AppAppearance = .system
 
     var body: some Scene {
         WindowGroup {
             Group {
                 if authentication.isAuthenticated {
-                    HomeView()
+                    MainTabView()
                 } else {
-                    LoginView(useMockLogin: AppConfiguration.useMockLogin)
+                    LoginView()
                 }
             }
             .environment(authentication)

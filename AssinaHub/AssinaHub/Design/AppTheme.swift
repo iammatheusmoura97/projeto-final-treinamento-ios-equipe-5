@@ -21,6 +21,8 @@ enum AppAppearance: String, CaseIterable {
     }
 }
 
+
+// Trocar as cores quando tivermos um design pra seguir
 enum AppTheme {
     static let appearanceKey = "appAppearance"
     static let background = Color(uiColor: .systemGroupedBackground)
