@@ -15,13 +15,8 @@ struct MainTabView: View {
                         .navigationTitle("Assinaturas")
                 }
             }
-            Tab("Dashboard", systemImage: "chart.bar.xaxis") {
-                NavigationStack {
-                    // Trocar ContentUnavailable quando tiver a view feita
-
-                    ContentUnavailableView("Em desenvolvimento", systemImage: "chart.bar.xaxis")
-                        .navigationTitle("Dashboard")
-                }
+            Tab("Analytics", systemImage: "chart.bar.xaxis") {
+                NavigationStack { AnalyticsView() }
             }
             Tab("Configurações", systemImage: "gearshape") {
                 NavigationStack { SettingsView() }
