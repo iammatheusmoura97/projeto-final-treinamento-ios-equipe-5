@@ -1,72 +1,23 @@
+import AuthenticationServices
 import SwiftUI
 
+@MainActor
 struct LoginView: View {
-    @Environment(AuthenticationService.self) private var authentication
+    let useMockLogin: Bool
 
-    @State private var email = ""
-    @State private var password = ""
-    @State private var isSigningIn = false
-    @State private var errorMessage: String?
+    @Environment(AuthenticationService.self) private var authentication
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var viewModel = LoginViewModel()
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Image(systemName: "creditcard.fill")
-                        .font(.title2)
-                        .foregroundStyle(Color.accentColor)
-                        .padding(16)
-                        .background(
-                            Color.accentColor.opacity(0.14),
-                            in: RoundedRectangle(cornerRadius: 16)
-                        )
-                        .accessibilityHidden(true)
+                header
 
-                    Text("AssinaHub")
-                        .font(.largeTitle.bold())
-
-                    Text("Organize suas assinaturas e saiba o que vence a seguir.")
-                        .foregroundStyle(.secondary)
-                }
-
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("E-mail").font(.subheadline.weight(.semibold))
-                        TextField("Seu e-mail", text: $email)
-                            .accessibilityLabel("E-mail")
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .padding(14)
-                            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Senha").font(.subheadline.weight(.semibold))
-                        SecureField("Sua senha", text: $password)
-                            .accessibilityLabel("Senha")
-                            .padding(14)
-                            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    }
-
-                    Button {
-                        Task { await signIn() }
-                    } label: {
-                        Text(isSigningIn ? "Entrando…" : "Entrar")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(email.isEmpty || password.isEmpty || isSigningIn)
-
-                    if let errorMessage {
-                        Label(errorMessage, systemImage: "exclamationmark.circle")
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
-
-                    Text("Modo demonstração")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                if useMockLogin {
+                    mockForm
+                } else {
+                    applePlaceholder
                 }
             }
             .padding(24)
@@ -77,16 +28,78 @@ struct LoginView: View {
         .background(AppTheme.background.ignoresSafeArea())
     }
 
-    private func signIn() async {
-        guard !isSigningIn else { return }
-        isSigningIn = true
-        errorMessage = nil
-        defer { isSigningIn = false }
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Image(systemName: "creditcard.fill")
+                .font(.title2)
+                .foregroundStyle(Color.accentColor)
+                .padding(16)
+                .background(
+                    Color.accentColor.opacity(0.14),
+                    in: RoundedRectangle(cornerRadius: 16)
+                )
+                .accessibilityHidden(true)
 
-        do {
-            try await authentication.signIn(email: email, password: password)
-        } catch {
-            errorMessage = error.localizedDescription
+            Text("AssinaHub")
+                .font(.largeTitle.bold())
+
+            Text("Organize suas assinaturas e saiba o que vence a seguir.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var mockForm: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            TextField("E-mail", text: $viewModel.email)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .accessibilityLabel("E-mail")
+                .padding(14)
+                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+
+            SecureField("Senha", text: $viewModel.password)
+                .accessibilityLabel("Senha")
+                .padding(14)
+                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+
+            Button {
+                Task {
+                    await viewModel.signIn(using: authentication)
+                }
+            } label: {
+                Text(viewModel.isSigningIn ? "Entrando…" : "Entrar")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!viewModel.canSignIn)
+
+            if let errorMessage = viewModel.errorMessage {
+                Label(errorMessage, systemImage: "exclamationmark.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+
+            Text("Modo demonstração")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var applePlaceholder: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SignInWithAppleButton(
+                .continue,
+                onRequest: { _ in },
+                onCompletion: { _ in }
+            )
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: 50)
+            .disabled(true)
+
+            Text("Em breve: login com sua conta Apple.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 }

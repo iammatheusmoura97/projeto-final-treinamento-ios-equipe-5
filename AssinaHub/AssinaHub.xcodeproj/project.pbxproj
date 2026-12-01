@@ -6,13 +6,8 @@
 	objectVersion = 90;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		A8630BC130BE16C2005648BA /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = A8630BBF30BE16C2005648BA /* .gitignore */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* AssinaHub.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AssinaHub.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A8630BBF30BE16C2005648BA /* .gitignore */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitignore; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -35,7 +30,6 @@
 		000000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				A8630BBF30BE16C2005648BA /* .gitignore */,
 				000000000000000000000010 /* AssinaHub */,
 				000000000000000000000020 /* Products */,
 			);
@@ -108,7 +102,6 @@
 		000000000000000140000000 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
-				A8630BC130BE16C2005648BA /* .gitignore in Resources */,
 			);
 		};
 /* End PBXResourcesBuildPhase section */
