@@ -4,21 +4,33 @@ import SwiftUI
 @MainActor
 struct AssinaHubApp: App {
     @State private var authentication = AuthenticationService()
+    @State private var theme = AppTheme()
+    @State private var router = AppRouter()
 
-    @AppStorage(AppTheme.appearanceKey)
-    private var appearance: AppAppearance = .system
+    private let subscriptionService: any SubscriptionServicing = MockSubscriptionService()
 
     var body: some Scene {
         WindowGroup {
             Group {
                 if authentication.isAuthenticated {
-                    MainTabView()
+                    MainTabView(
+                        authentication: authentication,
+                        subscriptionService: subscriptionService,
+                        theme: theme
+                    )
                 } else {
-                    LoginView()
+                    LoginView(authentication: authentication)
                 }
             }
             .environment(authentication)
-            .preferredColorScheme(appearance.colorScheme)
+            .environment(theme)
+            .environment(router)
+            .preferredColorScheme(theme.appearance.colorScheme)
+            .onChange(of: authentication.isAuthenticated) { _, isAuthenticated in
+                if !isAuthenticated {
+                    router.resetAll()
+                }
+            }
         }
     }
 }

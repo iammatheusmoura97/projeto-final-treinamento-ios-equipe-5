@@ -1,0 +1,62 @@
+import SwiftUI
+
+extension SubscriptionCategory {
+    func chartColor(in theme: AppTheme) -> Color {
+        switch self {
+        case .entertainment: theme.chartEntertainment
+        case .productivity: theme.chartProductivity
+        case .other: theme.chartOther
+        }
+    }
+}
+
+extension SubscriptionBrand {
+    var symbolName: String {
+        switch self {
+        case .spotify: "music.note"
+        case .netflix: "play.tv.fill"
+        case .icloud: "icloud.fill"
+        case .figma: "paintpalette.fill"
+        case .youtube: "play.rectangle.fill"
+        case let .generic(symbol, _): symbol
+        }
+    }
+
+    var monogram: String? {
+        switch self {
+        case .netflix: "N"
+        default: nil
+        }
+    }
+
+    func foregroundColor(in theme: AppTheme) -> Color {
+        switch self {
+        case .spotify:
+            Color(red: 0.11, green: 0.72, blue: 0.33)
+        case .netflix:
+            Color(red: 0.85, green: 0.08, blue: 0.12)
+        case .icloud:
+            Color(red: 0.14, green: 0.52, blue: 0.96)
+        case .figma:
+            Color(red: 0.56, green: 0.27, blue: 0.96)
+        case .youtube:
+            Color(red: 0.92, green: 0.16, blue: 0.16)
+        case let .generic(_, tintHex):
+            Color(hex: tintHex) ?? theme.chartEntertainment
+        }
+    }
+
+    func badgeBackgroundColor(in theme: AppTheme) -> Color {
+        foregroundColor(in: theme).opacity(0.16)
+    }
+}
+
+private extension Color {
+    init?(hex: UInt) {
+        guard hex <= 0xFFFFFF else { return nil }
+        let red = Double((hex >> 16) & 0xFF) / 255.0
+        let green = Double((hex >> 8) & 0xFF) / 255.0
+        let blue = Double(hex & 0xFF) / 255.0
+        self.init(red: red, green: green, blue: blue)
+    }
+}
