@@ -54,8 +54,7 @@ struct UpcomingRenewalsSectionView: View {
             brand: subscription.brand,
             priceText: AppFormatters.currency(subscription.price),
             dueDateText: AppFormatters.dueDateLabel(subscription.dueDate),
-            countdownText: AppFormatters.countdownLabel(days: subscription.daysUntilRenewal()),
-            accessibilityLabel: subscription.name
+            countdownText: AppFormatters.countdownLabel(days: subscription.daysUntilRenewal())
         )
     }
 

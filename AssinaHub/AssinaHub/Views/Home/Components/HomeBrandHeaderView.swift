@@ -12,8 +12,6 @@ struct HomeBrandHeaderView: View {
                 .font(.system(.title3, design: .rounded, weight: .bold))
                 .foregroundStyle(.primary)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 

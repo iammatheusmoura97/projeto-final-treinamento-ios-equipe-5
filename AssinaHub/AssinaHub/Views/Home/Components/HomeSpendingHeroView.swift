@@ -27,7 +27,6 @@ struct HomeSpendingHeroView: View {
                     .foregroundStyle(theme.homeSecondaryText)
             }
             .multilineTextAlignment(.center)
-            .accessibilityElement(children: .combine)
 
             HStack(spacing: 8) {
                 MetricPillView(

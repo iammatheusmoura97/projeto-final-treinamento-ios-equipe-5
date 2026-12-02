@@ -10,7 +10,6 @@ struct SectionHeaderView: View {
             Text(title)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.primary)
-                .accessibilityAddTraits(.isHeader)
 
             Spacer()
 

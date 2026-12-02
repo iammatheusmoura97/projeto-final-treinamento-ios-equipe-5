@@ -69,8 +69,7 @@ struct UpcomingRenewalCardView: View {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .strokeBorder(theme.homeCardBorder, lineWidth: 1)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(item.accessibilityLabel)
+
     }
 }
 
@@ -92,8 +91,7 @@ struct UpcomingRenewalCardView: View {
         brand: sample.brand,
         priceText: AppFormatters.currency(sample.price),
         dueDateText: AppFormatters.dueDateLabel(sample.dueDate),
-        countdownText: AppFormatters.countdownLabel(days: sample.daysUntilRenewal()),
-        accessibilityLabel: "\(sample.name), plano \(sample.planName)"
+        countdownText: AppFormatters.countdownLabel(days: sample.daysUntilRenewal())
     )
 
     UpcomingRenewalCardView(item: item)

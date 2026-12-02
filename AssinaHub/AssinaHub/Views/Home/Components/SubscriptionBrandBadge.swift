@@ -22,7 +22,7 @@ struct SubscriptionBrandBadge: View {
             }
         }
         .frame(width: size, height: size)
-        .accessibilityHidden(true)
+
     }
 }
 

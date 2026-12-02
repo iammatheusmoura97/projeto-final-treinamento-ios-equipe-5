@@ -42,7 +42,6 @@ struct RecentActivityRowView: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(theme.homeCardBorder, lineWidth: 1)
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

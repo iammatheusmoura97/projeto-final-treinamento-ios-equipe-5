@@ -90,7 +90,6 @@ private struct SpendingBreakdownHeaderView: View {
                         .strokeBorder(theme.homeCardBorder, lineWidth: 1)
                 }
             }
-            .accessibilityLabel("Período do gráfico: \(selectedPeriod.title)")
         }
     }
 }
@@ -122,7 +121,6 @@ private struct CategoryLegendRow: View {
             }
         }
         .opacity(isDimmed ? 0.45 : 1.0)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -168,8 +166,7 @@ private struct SpendingDonutChartView: View {
             }
             .padding(.horizontal, 28)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Total \(centerSubtitle): \(centerAmountText)")
+
     }
 }
 

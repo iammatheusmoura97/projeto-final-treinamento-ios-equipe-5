@@ -10,7 +10,6 @@ struct UpcomingRenewalItem: Identifiable, Hashable, Sendable {
     let priceText: String
     let dueDateText: String
     let countdownText: String
-    let accessibilityLabel: String
 }
 
 struct RecentActivityItem: Identifiable, Hashable, Sendable {
@@ -130,7 +129,7 @@ final class HomeViewModel {
                 priceText: priceText,
                 dueDateText: dueDateText,
                 countdownText: countdownText,
-                accessibilityLabel: "\(subscription.name), plano \(subscription.planName), \(priceText), \(dueDateText)"
+
             )
         }
 
