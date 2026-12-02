@@ -1,40 +1,90 @@
+import Observation
 import SwiftUI
-import UIKit
 
-enum AppAppearance: String, CaseIterable {
-    case system, light, dark
+enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .system: return "Sistema"
-        case .light: return "Claro"
-        case .dark: return "Escuro"
+        case .system: "Sistema"
+        case .light: "Claro"
+        case .dark: "Escuro"
         }
     }
 
     var colorScheme: ColorScheme? {
         switch self {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
         }
     }
 }
 
+@MainActor
+@Observable
+final class AppTheme {
+    private static let appearanceKey = "appAppearance"
 
-// Trocar as cores quando tivermos um design pra seguir
-enum AppTheme {
-    static let appearanceKey = "appAppearance"
-    static let background = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
-    static let cornerRadius: CGFloat = 20
+    private let userDefaults: UserDefaults
 
-    static let summaryGradient = LinearGradient(
-        colors: [
-            Color(red: 0.13, green: 0.22, blue: 0.55),
-            Color(red: 0.20, green: 0.18, blue: 0.47)
-        ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    var appearance: AppAppearance {
+        didSet {
+            userDefaults.set(appearance.rawValue, forKey: Self.appearanceKey)
+        }
+    }
+
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
+        if let rawValue = userDefaults.string(forKey: Self.appearanceKey),
+           let stored = AppAppearance(rawValue: rawValue) {
+            self.appearance = stored
+        } else {
+            self.appearance = .system
+        }
+    }
+
+    // MARK: - Semantic Surfaces & Layout
+
+    let cornerRadius: CGFloat = 20
+
+    let background = Color("AppBackground")
+    let surface = Color("AppSurface")
+
+    // MARK: - Home Palette (Adaptive Light / Dark via Asset Catalog)
+
+    let homeBackgroundTop = Color("HomeBackgroundTop")
+    let homeBackgroundMiddle = Color("HomeBackgroundMiddle")
+    let homeBackgroundBottom = Color("HomeBackgroundBottom")
+
+    var homeBackgroundGradient: LinearGradient {
+        LinearGradient(
+            colors: [homeBackgroundTop, homeBackgroundMiddle, homeBackgroundBottom],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    let homeCardBackground = Color("HomeCardBackground")
+    let homePillBackground = Color("HomePillBackground")
+    let homeIconBadgeBackground = Color("HomeIconBadgeBackground")
+    let homeCardBorder = Color("HomeCardBorder")
+    let homeSecondaryText = Color("HomeSecondaryText")
+    let homeDivider = Color("HomeDivider")
+
+    // MARK: - Chart Palette
+
+    let chartEntertainment = Color(red: 0.16, green: 0.33, blue: 0.63)
+    let chartProductivity = Color(red: 0.87, green: 0.23, blue: 0.24)
+    let chartOther = Color("ChartOther")
+
+    static var preview: AppTheme {
+        let suiteName = "AssinaHub.PreviewTheme"
+        let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        return AppTheme(userDefaults: defaults)
+    }
 }
