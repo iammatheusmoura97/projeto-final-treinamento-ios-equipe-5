@@ -1,5 +1,56 @@
 import Foundation
 
+enum SubscriptionCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case entertainment
+    case productivity
+    case other
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .entertainment: "Entretenimento"
+        case .productivity: "Produtividade"
+        case .other: "Outros"
+        }
+    }
+}
+
+enum SpendingPeriod: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case thisMonth
+    case lastThreeMonths
+    case lastSixMonths
+    case thisYear
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .thisMonth: "Este mês"
+        case .lastThreeMonths: "3 meses"
+        case .lastSixMonths: "6 meses"
+        case .thisYear: "Este ano"
+        }
+    }
+
+    var monthMultiplier: Decimal {
+        switch self {
+        case .thisMonth: 1
+        case .lastThreeMonths: 3
+        case .lastSixMonths: 6
+        case .thisYear: 12
+        }
+    }
+}
+
+enum SubscriptionBrand: Hashable, Sendable {
+    case spotify
+    case netflix
+    case icloud
+    case figma
+    case youtube
+    case generic(symbol: String, tintHex: UInt)
+}
 
 struct Subscription: Identifiable, Hashable, Sendable {
     let id: UUID
