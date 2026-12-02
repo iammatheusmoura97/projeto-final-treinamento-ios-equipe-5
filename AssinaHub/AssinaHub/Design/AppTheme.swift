@@ -88,3 +88,21 @@ final class AppTheme {
         return AppTheme(userDefaults: defaults)
     }
 }
+
+private struct AppScreenBackgroundModifier: ViewModifier {
+    @Environment(AppTheme.self) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background {
+                theme.homeBackgroundGradient.ignoresSafeArea()
+            }
+    }
+}
+
+extension View {
+    func appScreenBackground() -> some View {
+        modifier(AppScreenBackgroundModifier())
+    }
+}

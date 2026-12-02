@@ -45,10 +45,11 @@ struct HomeView: View {
                 loadedContent
             }
         }
-        .background(theme.homeBackgroundGradient.ignoresSafeArea())
+        .appScreenBackground()
+        //.background(theme.homeBackgroundGradient.ignoresSafeArea())
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                HomeBrandHeaderView().zIndex(100)
+                HomeBrandHeaderView()
             }
             .sharedBackgroundVisibility(.hidden)
 

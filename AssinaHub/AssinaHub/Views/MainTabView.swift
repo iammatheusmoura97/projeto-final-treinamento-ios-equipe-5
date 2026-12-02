@@ -40,6 +40,7 @@ struct MainTabView: View {
                 description: Text("A listagem completa de assinaturas será adicionada em breve.")
             )
             .navigationTitle(AppTab.subscriptions.title)
+            .appScreenBackground()
         case .dashboard:
             ContentUnavailableView(
                 "Em desenvolvimento",
@@ -47,6 +48,7 @@ struct MainTabView: View {
                 description: Text("Os gráficos detalhados de gastos serão adicionados em breve.")
             )
             .navigationTitle(AppTab.dashboard.title)
+            .appScreenBackground()
         case .settings:
             SettingsView(theme: theme)
         }
