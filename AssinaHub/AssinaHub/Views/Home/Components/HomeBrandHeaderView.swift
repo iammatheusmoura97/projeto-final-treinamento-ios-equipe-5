@@ -5,17 +5,13 @@ struct HomeBrandHeaderView: View {
         HStack(spacing: 9) {
             Image(systemName: "gauge.with.needle.fill")
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(.primary)
                 .accessibilityHidden(true)
 
             Text("AssinaHub")
                 .font(.system(.title3, design: .rounded, weight: .bold))
-                .foregroundStyle(.primary)
+                .lineLimit(1)
         }
+        .foregroundStyle(.primary)
+        .fixedSize(horizontal: true, vertical: false)
     }
-}
-
-#Preview("Brand Header") {
-    HomeBrandHeaderView()
-        .padding()
 }

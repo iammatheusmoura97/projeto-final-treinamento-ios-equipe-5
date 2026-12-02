@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(AppTheme.self) private var theme
+
     @State private var viewModel: SettingsViewModel
 
     init(theme: AppTheme) {
@@ -18,6 +20,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .appScreenBackground()
         .navigationTitle("Configurações")
     }
 }

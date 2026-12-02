@@ -6,7 +6,6 @@ struct LoginView: View {
         case password
     }
 
-    @Environment(AppTheme.self) private var theme
     @State private var viewModel: LoginViewModel
     @FocusState private var focusedField: Field?
 
@@ -69,8 +68,7 @@ struct LoginView: View {
             }
         }
         .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .background(theme.background.ignoresSafeArea())
+        .appScreenBackground()
         .scrollDismissesKeyboard(.interactively)
     }
 
