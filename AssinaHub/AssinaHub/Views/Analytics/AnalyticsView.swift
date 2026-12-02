@@ -2,24 +2,64 @@ import Charts
 import SwiftUI
 
 struct AnalyticsView: View {
-    @State private var viewModel = AnalyticsViewModel()
+    @State private var viewModel: AnalyticsViewModel
     @State private var isVisible = false
 
+    init(subscriptionService: any SubscriptionServicing) {
+        _viewModel = State(initialValue: AnalyticsViewModel(subscriptionService: subscriptionService))
+    }
+
     var body: some View {
-        ScrollView {
+        Group {
+            switch viewModel.loadState {
+            case .idle, .loading:
+                ProgressView("Carregando gastos…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case let .failed(message):
+                ContentUnavailableView {
+                    Label("Não foi possível carregar", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message)
+                } actions: {
+                    Button("Tentar novamente") {
+                        Task { await viewModel.load(force: true) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            case .loaded:
+                if viewModel.monthlySpending.isEmpty && viewModel.categories.isEmpty {
+                    ContentUnavailableView(
+                        "Sem gastos ainda",
+                        systemImage: AppTab.dashboard.systemImage,
+                        description: Text("Adicione assinaturas para ver seus gráficos de gastos.")
+                    )
+                } else {
+                    loadedContent
+                }
+            }
+        }
+        .appScreenBackground()
+        .navigationTitle(AppTab.dashboard.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await viewModel.load()
+        }
+    }
+
+    private var loadedContent: some View {
+        ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
                 SpendingInsightCard(viewModel: viewModel, isVisible: isVisible)
                     .appearEffect(isVisible, delay: 0)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Gastos por categoria")
-                        .font(.title3)
-                        .accessibilityAddTraits(.isHeader)
+                        .font(.headline.weight(.semibold))
                         .appearEffect(isVisible, delay: 0.1)
 
-                    // Rows enter one after another
+                    // As linhas entram uma depois da outra
                     ForEach(Array(viewModel.categories.enumerated()), id: \.element.id) { index, category in
-                        CategoryRow(item: category, currency: viewModel.currency, isVisible: isVisible)
+                        CategoryRow(item: category, isVisible: isVisible)
                             .appearEffect(isVisible, delay: 0.15 + Double(index) * 0.06)
                     }
                 }
@@ -29,12 +69,37 @@ struct AnalyticsView: View {
                         .appearEffect(isVisible, delay: 0.2 + Double(viewModel.categories.count) * 0.06)
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
         }
-        .background(AppTheme.background.ignoresSafeArea())
+        .refreshable {
+            await viewModel.load(force: true)
+        }
         .onAppear { isVisible = true }
-        .navigationTitle("Dashboard")
-        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Card style
+
+private struct AnalyticsCardModifier: ViewModifier {
+    @Environment(AppTheme.self) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.homeCardBackground, in: RoundedRectangle(cornerRadius: theme.cornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: theme.cornerRadius, style: .continuous)
+                    .strokeBorder(theme.homeCardBorder, lineWidth: 1)
+            }
+    }
+}
+
+private extension View {
+    func analyticsCard() -> some View {
+        modifier(AnalyticsCardModifier())
     }
 }
 
@@ -44,16 +109,17 @@ private struct SpendingInsightCard: View {
     let viewModel: AnalyticsViewModel
     let isVisible: Bool
 
+    @Environment(AppTheme.self) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let lineColor = Color(red: 0.36, green: 0.55, blue: 0.85)
+    private var lineColor: Color { theme.chartEntertainment }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Visão de gastos")
-                .font(.headline.weight(.regular))
-            Text(displayedAmount, format: .currency(code: viewModel.currency))
-                .font(.title3.bold())
+                .font(.headline.weight(.semibold))
+            Text(displayedAmount, format: .currency(code: "BRL").locale(AppFormatters.brazilianLocale))
+                .font(.system(.title3, design: .rounded, weight: .bold))
                 .contentTransition(.numericText(value: displayedAmount))
                 .animation(.snappy(duration: 0.5), value: displayedAmount)
 
@@ -61,14 +127,12 @@ private struct SpendingInsightCard: View {
                 .frame(height: 140)
                 .padding(.top, 8)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
+        .analyticsCard()
     }
 
-    /// Counts up from zero when the screen appears.
+    /// Conta a partir de zero quando a tela aparece.
     private var displayedAmount: Double {
-        isVisible ? viewModel.selectedSpending?.amount ?? 0 : 0
+        isVisible ? viewModel.selectedSpending?.value ?? 0 : 0
     }
 
     private var chart: some View {
@@ -76,7 +140,7 @@ private struct SpendingInsightCard: View {
             ForEach(viewModel.monthlySpending) { item in
                 AreaMark(
                     x: .value("Mês", item.label),
-                    y: .value("Valor", item.amount)
+                    y: .value("Valor", item.value)
                 )
                 .interpolationMethod(.catmullRom)
                 .foregroundStyle(
@@ -89,7 +153,7 @@ private struct SpendingInsightCard: View {
 
                 LineMark(
                     x: .value("Mês", item.label),
-                    y: .value("Valor", item.amount)
+                    y: .value("Valor", item.value)
                 )
                 .interpolationMethod(.catmullRom)
                 .foregroundStyle(lineColor)
@@ -106,12 +170,12 @@ private struct SpendingInsightCard: View {
 
                 PointMark(
                     x: .value("Mês", selected.label),
-                    y: .value("Valor", selected.amount)
+                    y: .value("Valor", selected.value)
                 )
                 .symbol {
                     Circle()
                         .strokeBorder(.primary, lineWidth: 3)
-                        .background(Circle().fill(AppTheme.surface))
+                        .background(Circle().fill(theme.homeCardBackground))
                         .frame(width: 14, height: 14)
                 }
             }
@@ -121,17 +185,17 @@ private struct SpendingInsightCard: View {
         .chartXAxis {
             AxisMarks { _ in
                 AxisValueLabel()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.homeSecondaryText)
             }
         }
-        // Keep the last selected month when the drag ends (selection becomes nil)
+        // Mantém o último mês selecionado quando o arraste termina (seleção vira nil)
         .chartXSelection(value: Binding(
             get: { viewModel.selectedMonth },
             set: { if let month = $0 { viewModel.selectedMonth = month } }
         ))
         .animation(.easeInOut(duration: 0.2), value: viewModel.selectedMonth)
         .sensoryFeedback(.selection, trigger: viewModel.selectedMonth)
-        // Draws the line from left to right on appear. Taller than the chart so the badge is not clipped.
+        // Desenha a linha da esquerda para a direita. Mais alta que o gráfico para não cortar o badge.
         .mask(alignment: .leading) {
             GeometryReader { proxy in
                 Rectangle()
@@ -156,7 +220,7 @@ private struct SpendingInsightCard: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(.black, in: Capsule())
+            .background(theme.chartEntertainment, in: Capsule())
         }
     }
 }
@@ -165,53 +229,58 @@ private struct SpendingInsightCard: View {
 
 private struct CategoryRow: View {
     let item: CategorySpending
-    let currency: String
     let isVisible: Bool
 
+    @Environment(AppTheme.self) private var theme
+
     var body: some View {
+        let color = item.category.chartColor(in: theme)
+
         HStack(spacing: 16) {
             Image(systemName: item.category.systemImage)
                 .font(.title3)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(color)
                 .frame(width: 44, height: 44)
-                .background(AppTheme.background, in: RoundedRectangle(cornerRadius: 12))
+                .background(theme.homeIconBadgeBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.category.title)
-                Text("\(item.amount, format: .currency(code: currency))/mês")
-                    .font(.subheadline.weight(.medium))
+                    .font(.subheadline.weight(.semibold))
+                Text("\(AppFormatters.currency(item.amount))/mês")
+                    .font(.caption)
+                    .foregroundStyle(theme.homeSecondaryText)
             }
 
             Spacer()
 
-            ShareRing(share: item.share, isVisible: isVisible)
+            ShareRing(share: Double(item.percentage) / 100, color: color, isVisible: isVisible)
         }
-        .padding(16)
-        .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
-        .accessibilityElement(children: .combine)
+        .analyticsCard()
     }
 }
 
 private struct ShareRing: View {
     let share: Double
+    let color: Color
     let isVisible: Bool
 
+    @Environment(AppTheme.self) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Fills from zero when the screen appears.
+    /// Preenche a partir de zero quando a tela aparece.
     private var displayedShare: Double { isVisible ? share : 0 }
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.secondary.opacity(0.2), lineWidth: 3)
+                .stroke(theme.homeDivider, lineWidth: 3)
             Circle()
                 .trim(from: 0, to: displayedShare)
-                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(displayedShare, format: .percent.precision(.fractionLength(0)))
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.homeSecondaryText)
                 .contentTransition(.numericText(value: displayedShare))
         }
         .frame(width: 40, height: 40)
@@ -225,8 +294,10 @@ private struct SmartTipCard: View {
     let tip: SmartTip
     let isVisible: Bool
 
+    @Environment(AppTheme.self) private var theme
+
     var body: some View {
-        // Hook up the action when the subscription detail screen exists
+        // Conectar a ação quando a tela de detalhe da assinatura existir
         Button {} label: {
             HStack(spacing: 16) {
                 Image(systemName: "lightbulb.max")
@@ -234,30 +305,30 @@ private struct SmartTipCard: View {
                     .font(.title2)
                     .foregroundStyle(.white)
                     .frame(width: 52, height: 52)
-                    .background(.black, in: RoundedRectangle(cornerRadius: 12))
+                    .background(theme.chartEntertainment, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tip.title)
-                        .font(.headline.weight(.regular))
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.primary)
                     Text(tip.message)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.homeSecondaryText)
                         .multilineTextAlignment(.leading)
                 }
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(theme.homeSecondaryText)
             }
-            .padding(16)
-            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
+            .analyticsCard()
         }
         .buttonStyle(PressableButtonStyle())
     }
 }
 
-/// Shrinks the card a little while pressed.
+/// Encolhe um pouco o card enquanto pressionado.
 private struct PressableButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -277,7 +348,7 @@ private struct AppearEffect: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(isVisible ? 1 : 0)
-            // With Reduce Motion on, only fade
+            // Com Reduzir Movimento ativo, apenas faz fade
             .offset(y: isVisible || reduceMotion ? 0 : 20)
             .animation(.spring(duration: 0.55, bounce: 0.25).delay(reduceMotion ? 0 : delay), value: isVisible)
     }
@@ -289,8 +360,23 @@ private extension View {
     }
 }
 
-#Preview {
+#Preview("Carregado") {
     NavigationStack {
-        AnalyticsView()
+        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .sample))
     }
+    .environment(AppTheme.preview)
+}
+
+#Preview("Vazio") {
+    NavigationStack {
+        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .empty))
+    }
+    .environment(AppTheme.preview)
+}
+
+#Preview("Erro") {
+    NavigationStack {
+        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .failure("Sem conexão com o servidor.")))
+    }
+    .environment(AppTheme.preview)
 }

@@ -42,13 +42,7 @@ struct MainTabView: View {
             .navigationTitle(AppTab.subscriptions.title)
             .appScreenBackground()
         case .dashboard:
-            ContentUnavailableView(
-                "Em desenvolvimento",
-                systemImage: AppTab.dashboard.systemImage,
-                description: Text("Os gráficos detalhados de gastos serão adicionados em breve.")
-            )
-            .navigationTitle(AppTab.dashboard.title)
-            .appScreenBackground()
+            AnalyticsView(subscriptionService: subscriptionService)
         case .settings:
             SettingsView(theme: theme)
         }
