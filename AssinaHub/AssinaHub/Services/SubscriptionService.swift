@@ -8,6 +8,149 @@ struct HomeDashboardSnapshot: Sendable {
 
 protocol SubscriptionServicing: Sendable {
     func fetchHomeSnapshot() async throws -> HomeDashboardSnapshot
+    func fetchReminders(days: Int) async throws -> [SubscriptionReminder]
+}
+
+struct RemoteSubscriptionService: SubscriptionServicing {
+    private let apiClient: APIClient
+    private let tokenProvider: @MainActor @Sendable () -> String?
+
+    init(
+        apiClient: APIClient = APIClient(),
+        tokenProvider: @escaping @MainActor @Sendable () -> String?
+    ) {
+        self.apiClient = apiClient
+        self.tokenProvider = tokenProvider
+    }
+
+    func fetchHomeSnapshot() async throws -> HomeDashboardSnapshot {
+        guard let token = tokenProvider() else {
+            throw APIError.missingAccessToken
+        }
+
+        let dto: HomeDashboardSnapshotDTO = try await apiClient.get(
+            path: "/api/dashboard/home",
+            bearerToken: token
+        )
+        return dto.toModel()
+    }
+
+    func fetchReminders(days: Int) async throws -> [SubscriptionReminder] {
+        guard let token = tokenProvider() else {
+            throw APIError.missingAccessToken
+        }
+
+        let dtos: [SubscriptionReminderDTO] = try await apiClient.get(
+            path: "/api/dashboard/reminders",
+            queryItems: [URLQueryItem(name: "days", value: String(days))],
+            bearerToken: token
+        )
+        return dtos.map { $0.toModel() }
+    }
+}
+
+private nonisolated struct SubscriptionReminderDTO: Decodable, Sendable {
+    let id: UUID
+    let title: String
+    let detail: String
+    let daysRemaining: Int
+
+    @MainActor
+    func toModel() -> SubscriptionReminder {
+        SubscriptionReminder(
+            id: id,
+            title: title,
+            detail: detail,
+            daysRemaining: daysRemaining
+        )
+    }
+}
+
+private nonisolated struct HomeDashboardSnapshotDTO: Decodable, Sendable {
+    let subscriptions: [SubscriptionDTO]
+    let recentActivities: [RecentActivityDTO]
+    let monthlySavings: Decimal
+
+    @MainActor
+    func toModel() -> HomeDashboardSnapshot {
+        HomeDashboardSnapshot(
+            subscriptions: subscriptions.map { $0.toModel() },
+            recentActivities: recentActivities.map { $0.toModel() },
+            monthlySavings: monthlySavings
+        )
+    }
+}
+
+private nonisolated struct SubscriptionDTO: Decodable, Sendable {
+    let id: UUID
+    let name: String
+    let planName: String
+    let price: Decimal
+    let dueDate: Date
+    let category: String
+    let brand: SubscriptionBrandDTO
+    let isActive: Bool
+
+    @MainActor
+    func toModel() -> Subscription {
+        Subscription(
+            id: id,
+            name: name,
+            planName: planName,
+            price: price,
+            dueDate: dueDate,
+            category: SubscriptionCategory(rawValue: category) ?? .other,
+            brand: brand.toModel(),
+            isActive: isActive
+        )
+    }
+}
+
+private nonisolated struct RecentActivityDTO: Decodable, Sendable {
+    let id: UUID
+    let title: String
+    let subtitle: String
+    let amount: Decimal
+    let date: Date
+    let brand: SubscriptionBrandDTO
+
+    @MainActor
+    func toModel() -> RecentActivity {
+        RecentActivity(
+            id: id,
+            title: title,
+            subtitle: subtitle,
+            amount: amount,
+            date: date,
+            brand: brand.toModel()
+        )
+    }
+}
+
+private nonisolated struct SubscriptionBrandDTO: Decodable, Sendable {
+    let type: String
+    let symbol: String?
+    let tintHex: UInt?
+
+    func toModel() -> SubscriptionBrand {
+        switch type.lowercased() {
+        case "spotify":
+            .spotify
+        case "netflix":
+            .netflix
+        case "icloud":
+            .icloud
+        case "figma":
+            .figma
+        case "youtube":
+            .youtube
+        default:
+            .generic(
+                symbol: symbol ?? "creditcard.fill",
+                tintHex: tintHex ?? 0x6366F1
+            )
+        }
+    }
 }
 
 struct MockSubscriptionService: SubscriptionServicing {
@@ -37,6 +180,29 @@ struct MockSubscriptionService: SubscriptionServicing {
                 recentActivities: [],
                 monthlySavings: 0
             )
+        case let .failure(message):
+            throw MockServiceError(message: message)
+        }
+    }
+
+    func fetchReminders(days: Int) async throws -> [SubscriptionReminder] {
+        switch mode {
+        case .sample:
+            return Self.sampleSubscriptions()
+                .filter(\.isActive)
+                .map { (sub: $0, days: $0.daysUntilRenewal()) }
+                .filter { $0.days <= days }
+                .sorted { $0.days < $1.days }
+                .map { entry in
+                    SubscriptionReminder(
+                        id: entry.sub.id,
+                        title: "\(entry.sub.name) (\(entry.sub.planName))",
+                        detail: AppFormatters.reminderDueDetail(price: entry.sub.price, days: entry.days),
+                        daysRemaining: entry.days
+                    )
+                }
+        case .empty:
+            return []
         case let .failure(message):
             throw MockServiceError(message: message)
         }
