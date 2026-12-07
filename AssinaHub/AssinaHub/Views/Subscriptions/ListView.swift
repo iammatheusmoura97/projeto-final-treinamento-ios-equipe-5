@@ -2,36 +2,63 @@ import SwiftUI
 
 struct ListView: View {
 
+    @Environment(AppTheme.self) private var theme
+
     @State private var viewModel = ListViewModel()
+    @State private var selectedSubscription: Subscription?
 
     var body: some View {
-        
+
         ScrollView {
-            LazyVStack(spacing: 16){
-                ForEach(viewModel.subscriptions) { subscription in
-                    CardView(subscription:  subscription)
+
+            VStack(alignment: .leading, spacing: 24) {
+
+                    SubscriptionHeaderView(
+                        totalSubscriptions: viewModel.subscriptions.count
+                    )
+
+                    SubscriptionSearchBarView(
+                        searchText: $viewModel.searchText
+                    )
+
+                    SubscriptionFilterBarView(
+                        selectedStatus: $viewModel.selectedStatus,
+                        totalCount: viewModel.subscriptions.count,
+                        activeCount: viewModel.activeCount,
+                        pausedCount: viewModel.pausedCount
+                    )
+
+                    if viewModel.subscriptions.isEmpty {
+
+                        EmptySubscriptionsView()
+
+                    } else if viewModel.filteredSubscriptions.isEmpty {
+
+                        NoResultsView()
+
+                    } else {
+
+                        SubscriptionListContentView(
+                            subscriptions: viewModel.filteredSubscriptions,
+                            onToggle: viewModel.toggleSubscription,
+                            onSelect: {
+                                selectedSubscription = $0
+                            },
+                            onDelete: viewModel.deleteSubscription
+                        )
+                    }
                 }
-            }
-            .padding()
+                .padding()
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle("Assinaturas")
-        .toolbar {
+        .appScreenBackground()
+        .sheet(item: $selectedSubscription) { subscription in
 
-            ToolbarItem(placement: .topBarTrailing) {
-
-                NavigationLink {
-                    // Trocar ContentUnavailable quando tiver a view feita
-                    ContentUnavailableView("Em desenvolvimento", systemImage: "chart.bar.xaxis")
-                } label: {
-                    Image(systemName: "plus")
-                }
-            }
+            DetailView(
+                subscription: subscription
+            )
         }
         .task {
             await viewModel.loadSubscriptions()
         }
-        
     }
 }
-
