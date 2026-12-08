@@ -92,32 +92,6 @@ AssinaHub/AssinaHub/
 
 **Configuração de autenticação:** `App/AppConfiguration.swift` define `useMockLogin = true`. Alterar para `false` **não ativa SSO**: a implementação atual passa a retornar erro de login externo não configurado. Não há acesso automático à Home sem preencher as credenciais na versão enviada.
 
-## Prints e demonstração
-
-Os prints reais precisam ser capturados no simulador Xcode, pois o repositório analisado não contém capturas de tela nem GIFs do app. Sugestão de organização:
-
-```text
-docs/
-  screenshots/
-    login.png
-    home-light.png
-    home-dark.png
-    dashboard.png
-    settings.png
-    profile.png
-  demo/
-    walkthrough.gif
-```
-
-Após capturá-los, insira no README:
-
-```markdown
-![Login](docs/screenshots/login.png)
-![Home em tema claro](docs/screenshots/home-light.png)
-![Dashboard](docs/screenshots/dashboard.png)
-![Configurações](docs/screenshots/settings.png)
-```
-
 ## Integrantes
 
 - **Caique Jeronimo de Araújo Aléo**: estrutura inicial da `MainTabView`, tela de login, Configurações, definição e persistência do tema, tela de Perfil.
