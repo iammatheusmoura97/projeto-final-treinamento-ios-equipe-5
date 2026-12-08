@@ -62,13 +62,25 @@ final class AnalyticsViewModel {
         let totalDouble = NSDecimalNumber(decimal: total).doubleValue
         guard totalDouble > 0 else { return [] }
 
-        return Dictionary(grouping: active, by: \.category)
+        let grouped = Dictionary(grouping: active, by: \.category)
             .map { category, items in
-                let amount = items.reduce(Decimal.zero) { $0 + $1.price }
-                let share = NSDecimalNumber(decimal: amount).doubleValue / totalDouble
-                return CategorySpending(id: category, percentage: Int((share * 100).rounded()), amount: amount)
+                (category: category, amount: items.reduce(Decimal.zero) { $0 + $1.price })
             }
             .sorted { $0.amount > $1.amount }
+
+        var percentages = grouped.map { entry in
+            Int((NSDecimalNumber(decimal: entry.amount).doubleValue / totalDouble * 100).rounded())
+        }
+
+        // Garante soma exata de 100% ajustando a maior fatia.
+        let diff = 100 - percentages.reduce(0, +)
+        if let maxIndex = percentages.indices.max(by: { percentages[$0] < percentages[$1] }) {
+            percentages[maxIndex] += diff
+        }
+
+        return zip(grouped, percentages).map { entry, percentage in
+            CategorySpending(id: entry.category, percentage: percentage, amount: entry.amount)
+        }
     }
 
     /// Aponta a próxima assinatura ativa a renovar.
