@@ -1,16 +1,24 @@
-import Foundation
 import SwiftUI
 
 struct ProfileAvatarView: View {
     let url: URL?
+    var size: CGFloat = 32
 
     var body: some View {
         Group {
             if let url {
                 AsyncImage(url: url) { phase in
-                    if case let .success(image) = phase {
-                        image.resizable().scaledToFill()
-                    } else {
+                    switch phase {
+                    case let .success(image):
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    case .empty:
+                        ProgressView()
+                            .controlSize(.small)
+                    case .failure:
+                        fallback
+                    @unknown default:
                         fallback
                     }
                 }
@@ -18,14 +26,20 @@ struct ProfileAvatarView: View {
                 fallback
             }
         }
-        .frame(width: 32, height: 32)
+        .frame(width: size, height: size)
         .clipShape(Circle())
         .accessibilityHidden(true)
     }
 
     private var fallback: some View {
         Image(systemName: "person.crop.circle.fill")
-            .font(.system(size: 30))
+            .resizable()
+            .scaledToFit()
             .foregroundStyle(Color.accentColor)
     }
+}
+
+#Preview("Fallback") {
+    ProfileAvatarView(url: nil, size: 48)
+        .padding()
 }

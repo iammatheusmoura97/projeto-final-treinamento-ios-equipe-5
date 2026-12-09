@@ -1,27 +1,61 @@
 import SwiftUI
 
 struct HomeView: View {
-    @Environment(AuthenticationService.self) private var authentication
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showsReminders = false
+    private let horizontalPadding: CGFloat = 18
+    private let cardSpacing: CGFloat = 10
+
+    @Environment(AppTheme.self) private var theme
+    @Environment(AppRouter.self) private var appRouter
+    @Environment(RouterPath.self) private var tabRouter
+
+    @State private var viewModel: HomeViewModel
+
+    init(
+        subscriptionService: any SubscriptionServicing,
+        authentication: any AuthenticationServicing
+    ) {
+        _viewModel = State(
+            initialValue: HomeViewModel(
+                subscriptionService: subscriptionService,
+                authentication: authentication
+            )
+        )
+    }
 
     var body: some View {
-        GeometryReader { proxy in
-            homeContent
-                .allowsHitTesting(!showsReminders)
-                .accessibilityHidden(showsReminders)
-                .overlay(alignment: .trailing) {
-                    if showsReminders {
-                        remindersPanel(width: min(320, proxy.size.width * 0.85))
+        @Bindable var router = tabRouter
+
+        Group {
+            switch viewModel.loadState {
+            case .idle, .loading:
+                ProgressView("Carregando assinaturas…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case let .failed(message):
+                ContentUnavailableView {
+                    Label("Não foi possível carregar", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message)
+                } actions: {
+                    Button("Tentar novamente") {
+                        Task { await viewModel.load(force: true) }
                     }
+                    .buttonStyle(.borderedProminent)
                 }
+            case .loaded:
+                loadedContent
+            }
         }
-        .background(AppTheme.background.ignoresSafeArea())
-        .navigationTitle("Home")
+        .appScreenBackground()
+        //.background(theme.homeBackgroundGradient.ignoresSafeArea())
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                HomeBrandHeaderView()
+            }
+            .sharedBackgroundVisibility(.hidden)
+
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    setRemindersVisible(!showsReminders)
+                    tabRouter.present(.reminders)
                 } label: {
                     Label("Lembretes", systemImage: "bell")
                         .labelStyle(.iconOnly)
@@ -31,74 +65,121 @@ struct HomeView: View {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
 
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    ProfileView()
+                Button {
+                    tabRouter.navigate(to: .profile)
                 } label: {
-                    ProfileAvatarView(url: authentication.currentUser?.profilePhoto)
+                    ProfileAvatarView(
+                        url: viewModel.userAvatarURL,
+                        size: 36
+                    )
                 }
                 .accessibilityLabel("Meu perfil")
-                .disabled(showsReminders)
             }
+            .sharedBackgroundVisibility(.hidden)
+        }
+        .sheet(item: $router.presentedSheet) { destination in
+            switch destination {
+            case .reminders:
+                RemindersSheetView(reminders: viewModel.reminders)
+            }
+        }
+        .task {
+            await viewModel.load()
         }
     }
 
-    private var homeContent: some View {
-        ScrollView {
+    private var loadedContent: some View {
+        ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
-                Text(authentication.currentUser?.name.map { "Olá, \($0)" } ?? "Olá!")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
+                HomeSpendingHeroView(
+                    totalMonthlyText: viewModel.totalMonthlySpendingText,
+                    activeCount: viewModel.activeCount,
+                    savingsText: viewModel.monthlySavingsText,
+                    dueSoonCount: viewModel.dueSoonCount
+                )
+                .padding(.top, 8)
+                .padding(.horizontal, horizontalPadding)
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Próximos vencimentos", systemImage: "calendar")
-                        .font(.headline)
-                    Text("Seus próximos pagamentos aparecerão aqui.")
-                        .font(.subheadline)
-                }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-                .background(AppTheme.summaryGradient, in: RoundedRectangle(cornerRadius: 20))
-            }
-            .padding(20)
-        }
-    }
+                UpcomingRenewalsSectionView(
+                    items: viewModel.upcomingRenewals,
+                    horizontalPadding: horizontalPadding,
+                    cardSpacing: cardSpacing,
+                    onSeeAll: { appRouter.selectedTab = .subscriptions }
+                )
 
-    private func remindersPanel(width: CGFloat) -> some View {
-        ZStack(alignment: .trailing) {
-            Color.black.opacity(0.25)
-                .onTapGesture { setRemindersVisible(false) }
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Lembretes").font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button {
-                        setRemindersVisible(false)
-                    } label: {
-                        Label("Fechar", systemImage: "xmark")
-                            .labelStyle(.iconOnly)
-                            .frame(minWidth: 44, minHeight: 44)
+                SpendingBreakdownCardView(
+                    selectedPeriod: $viewModel.selectedPeriod,
+                    breakdowns: viewModel.categoryBreakdowns,
+                    centerAmountText: viewModel.chartCenterAmountText,
+                    centerSubtitle: viewModel.chartCenterSubtitle,
+                    selectedCategory: viewModel.selectedCategory,
+                    onSelectCategory: { category in
+                        viewModel.toggleCategorySelection(category)
                     }
-                }
-                Text("Nenhum lembrete por enquanto.")
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .padding(20)
-            .frame(width: width)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .background(AppTheme.surface)
-            .accessibilityAddTraits(.isModal)
-            .transition(.move(edge: .trailing))
-        }
-    }
+                )
+                .padding(.horizontal, horizontalPadding)
 
-    private func setRemindersVisible(_ visible: Bool) {
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-            showsReminders = visible
+                RecentActivitiesSectionView(
+                    items: viewModel.recentActivities,
+                    onSeeAll: { appRouter.selectedTab = .dashboard }
+                )
+                .padding(.horizontal, horizontalPadding)
+            }
+            .padding(.bottom, 32)
+        }
+        .refreshable {
+            await viewModel.load(force: true)
         }
     }
+}
+
+#Preview("Carregado") {
+    let authentication = AuthenticationService.preview(authenticated: true)
+    let theme = AppTheme.preview
+    let appRouter = AppRouter()
+
+    NavigationStack {
+        HomeView(
+            subscriptionService: MockSubscriptionService(mode: .sample),
+            authentication: authentication
+        )
+    }
+    .environment(authentication)
+    .environment(theme)
+    .environment(appRouter)
+    .environment(appRouter.router(for: .home))
+}
+
+#Preview("Vazio") {
+    let authentication = AuthenticationService.preview(authenticated: true)
+    let theme = AppTheme.preview
+    let appRouter = AppRouter()
+
+    NavigationStack {
+        HomeView(
+            subscriptionService: MockSubscriptionService(mode: .empty),
+            authentication: authentication
+        )
+    }
+    .environment(authentication)
+    .environment(theme)
+    .environment(appRouter)
+    .environment(appRouter.router(for: .home))
+}
+
+#Preview("Erro") {
+    let authentication = AuthenticationService.preview(authenticated: true)
+    let theme = AppTheme.preview
+    let appRouter = AppRouter()
+
+    NavigationStack {
+        HomeView(
+            subscriptionService: MockSubscriptionService(mode: .failure("Sem conexão com o servidor.")),
+            authentication: authentication
+        )
+    }
+    .environment(authentication)
+    .environment(theme)
+    .environment(appRouter)
+    .environment(appRouter.router(for: .home))
 }

@@ -1,66 +1,106 @@
 import SwiftUI
 
-@MainActor
 struct LoginView: View {
-    @Environment(AuthenticationService.self) private var authentication
-    @State private var viewModel = LoginViewModel()
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                header
-                loginForm
-            }
-            .padding(24)
-            .padding(.top, 24)
-            .frame(maxWidth: 480)
-            .frame(maxWidth: .infinity)
-        }
-        .background(AppTheme.background.ignoresSafeArea())
+    private enum Field: Hashable {
+        case email
+        case password
     }
 
-    private var header: some View {
+    @State private var viewModel: LoginViewModel
+    @FocusState private var focusedField: Field?
+
+    init(authentication: any AuthenticationServicing) {
+        _viewModel = State(initialValue: LoginViewModel(authentication: authentication))
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                LoginHeaderView()
+                    .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                    .listRowBackground(Color.clear)
+            }
+
+            Section("Acesso") {
+                TextField("E-mail", text: $viewModel.email)
+                    .textContentType(.emailAddress)
+                    #if os(iOS)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .autocorrectionDisabled()
+                    .submitLabel(.next)
+                    .focused($focusedField, equals: .email)
+                    .onSubmit { focusedField = .password }
+                    .accessibilityLabel("E-mail")
+
+                SecureField("Senha", text: $viewModel.password)
+                    .textContentType(.password)
+                    .submitLabel(.go)
+                    .focused($focusedField, equals: .password)
+                    .onSubmit { submit() }
+                    .accessibilityLabel("Senha")
+            }
+
+            Section {
+                Button {
+                    submit()
+                } label: {
+                    HStack(spacing: 8) {
+                        if viewModel.isSigningIn {
+                            ProgressView()
+                        }
+                        Text(viewModel.isSigningIn ? "Entrando…" : "Entrar")
+                            .fontWeight(.semibold)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!viewModel.canSignIn)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            } footer: {
+                if let errorMessage = viewModel.errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .appScreenBackground()
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func submit() {
+        focusedField = nil
+        Task { await viewModel.signIn() }
+    }
+}
+
+private struct LoginHeaderView: View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: "creditcard.fill")
                 .font(.title2)
                 .foregroundStyle(Color.accentColor)
                 .padding(16)
-                .background(Color.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 16))
+                .background(
+                    Color.accentColor.opacity(0.14),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                )
                 .accessibilityHidden(true)
-            Text("AssinaHub").font(.largeTitle.bold())
+
+            Text("AssinaHub")
+                .font(.largeTitle.bold())
+
             Text("Organize suas assinaturas e saiba o que vence a seguir.")
                 .foregroundStyle(.secondary)
         }
     }
+}
 
-    private var loginForm: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            TextField("E-mail", text: $viewModel.email)
-                .textContentType(.username)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .accessibilityLabel("E-mail")
-                .padding(14)
-                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-            SecureField("Senha", text: $viewModel.password)
-                .textContentType(.password)
-                .accessibilityLabel("Senha")
-                .padding(14)
-                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-            Button {
-                Task { await viewModel.signIn(using: authentication) }
-            } label: {
-                Text(viewModel.isSigningIn ? "Entrando…" : "Entrar")
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.canSignIn)
-            if let errorMessage = viewModel.errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.circle")
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
-        }
-    }
+#Preview("Login") {
+    LoginView(authentication: AuthenticationService.preview(authenticated: false))
+        .environment(AppTheme.preview)
 }

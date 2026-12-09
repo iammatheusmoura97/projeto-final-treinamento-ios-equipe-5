@@ -1,0 +1,89 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class AnalyticsViewModel {
+    private static let monthsInChart = 6
+
+    private let subscriptionService: any SubscriptionServicing
+
+    private(set) var loadState: LoadState = .idle
+    private(set) var monthlySpending: [MonthlySpending] = []
+    private(set) var categories: [CategorySpending] = []
+    private(set) var smartTip: SmartTip?
+
+    var selectedMonth: String?
+
+    init(subscriptionService: any SubscriptionServicing) {
+        self.subscriptionService = subscriptionService
+    }
+
+    var selectedSpending: MonthlySpending? {
+        monthlySpending.first { $0.label == selectedMonth } ?? monthlySpending.last
+    }
+
+    /// Variação do mês selecionado em relação ao anterior (0.12 = 12%).
+    var changeFromPreviousMonth: Double? {
+        guard let selected = selectedSpending,
+              let index = monthlySpending.firstIndex(of: selected),
+              index > 0 else { return nil }
+        let previous = monthlySpending[index - 1].value
+        guard previous > 0 else { return nil }
+        return (selected.value - previous) / previous
+    }
+
+    func load(force: Bool = false) async {
+        if !force, loadState == .loaded { return }
+        loadState = .loading
+
+        do {
+            async let snapshot = subscriptionService.fetchHomeSnapshot()
+            async let history = subscriptionService.fetchSpendingHistory(months: Self.monthsInChart)
+            let (loadedSnapshot, loadedHistory) = try await (snapshot, history)
+            guard !Task.isCancelled else { return }
+
+            let active = loadedSnapshot.subscriptions.filter(\.isActive)
+            monthlySpending = loadedHistory
+            categories = makeCategories(from: active)
+            smartTip = makeSmartTip(from: active)
+            selectedMonth = monthlySpending.last?.label
+            loadState = .loaded
+        } catch is CancellationError {
+            return
+        } catch {
+            loadState = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Gasto mensal atual por categoria, maior primeiro.
+    private func makeCategories(from active: [Subscription]) -> [CategorySpending] {
+        let total = active.reduce(Decimal.zero) { $0 + $1.price }
+        let totalDouble = NSDecimalNumber(decimal: total).doubleValue
+        guard totalDouble > 0 else { return [] }
+
+        return Dictionary(grouping: active, by: \.category)
+            .map { category, items in
+                let amount = items.reduce(Decimal.zero) { $0 + $1.price }
+                let share = NSDecimalNumber(decimal: amount).doubleValue / totalDouble
+                return CategorySpending(id: category, percentage: Int((share * 100).rounded()), amount: amount)
+            }
+            .sorted { $0.amount > $1.amount }
+    }
+
+    /// Aponta a próxima assinatura ativa a renovar.
+    private func makeSmartTip(from active: [Subscription]) -> SmartTip? {
+        guard let next = active.min(by: { $0.dueDate < $1.dueDate }) else { return nil }
+
+        let days = next.daysUntilRenewal()
+        let when = switch days {
+        case 0: "hoje"
+        case 1: "amanhã"
+        default: "em \(days) dias"
+        }
+        return SmartTip(
+            title: "Dica inteligente",
+            message: "\(next.name) renova \(when) por \(AppFormatters.currency(next.price)). Cancele antes disso se não estiver usando."
+        )
+    }
+}
