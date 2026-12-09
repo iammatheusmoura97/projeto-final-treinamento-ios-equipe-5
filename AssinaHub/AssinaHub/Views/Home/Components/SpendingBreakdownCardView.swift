@@ -8,8 +8,8 @@ struct SpendingBreakdownCardView: View {
     let breakdowns: [CategorySpending]
     let centerAmountText: String
     let centerSubtitle: String
-    let selectedCategory: SubscriptionCategory?
-    let onSelectCategory: (SubscriptionCategory) -> Void
+    let selectedCategory: Category?
+    let onSelectCategory: (Category) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -27,7 +27,7 @@ struct SpendingBreakdownCardView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(breakdowns) { item in
                         Button {
-                            withAnimation(.snappy(duration: 0.25)) {
+                            withAnimation(.snappy(duration: 0.35)) {
                                 onSelectCategory(item.category)
                             }
                         } label: {
@@ -130,7 +130,7 @@ private struct SpendingDonutChartView: View {
     let breakdowns: [CategorySpending]
     let centerAmountText: String
     let centerSubtitle: String
-    let selectedCategory: SubscriptionCategory?
+    let selectedCategory: Category?
 
     private var visibleBreakdowns: [CategorySpending] {
         breakdowns.filter { $0.percentage > 0 }
@@ -172,7 +172,7 @@ private struct SpendingDonutChartView: View {
 
 #Preview("Breakdown") {
     @Previewable @State var period: SpendingPeriod = .thisMonth
-    @Previewable @State var selectedCategory: SubscriptionCategory?
+    @Previewable @State var selectedCategory: Category?
 
     let theme = AppTheme.preview
     let sampleBreakdowns = [

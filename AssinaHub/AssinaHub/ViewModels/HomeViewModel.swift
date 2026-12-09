@@ -31,7 +31,7 @@ final class HomeViewModel {
         didSet { recomputeBreakdowns() }
     }
 
-    var selectedCategory: SubscriptionCategory?
+    var selectedCategory: Category?
 
     private(set) var loadState: LoadState = .idle
     private(set) var subscriptions: [Subscription] = []
@@ -112,7 +112,7 @@ final class HomeViewModel {
         }
     }
 
-    func toggleCategorySelection(_ category: SubscriptionCategory) {
+    func toggleCategorySelection(_ category: Category) {
         if selectedCategory == category {
             selectedCategory = nil
         } else {
@@ -178,13 +178,13 @@ final class HomeViewModel {
 
         let totalDouble = NSDecimalNumber(decimal: total).doubleValue
         guard totalDouble > 0 else {
-            categoryBreakdowns = SubscriptionCategory.allCases.map {
+            categoryBreakdowns = Category.allCases.map {
                 CategorySpending(id: $0, percentage: 0, amount: 0)
             }
             return
         }
 
-        let rawAmounts: [(SubscriptionCategory, Decimal)] = SubscriptionCategory.allCases.map { category in
+        let rawAmounts: [(Category, Decimal)] = Category.allCases.map { category in
             let sum = active
                 .filter { $0.category == category }
                 .reduce(Decimal.zero) { $0 + $1.price } * multiplier

@@ -1,6 +1,6 @@
 import SwiftUI
 
-extension SubscriptionCategory {
+extension Category {
     func chartColor(in theme: AppTheme) -> Color {
         switch self {
         case .entertainment: theme.chartEntertainment

@@ -1,53 +1,6 @@
 import Foundation
 
-enum SubscriptionCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case entertainment
-    case productivity
-    case other
 
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .entertainment: "Entretenimento"
-        case .productivity: "Produtividade"
-        case .other: "Outros"
-        }
-    }
-}
-
-enum SpendingPeriod: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case thisMonth
-    case lastThreeMonths
-    case thisYear
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .thisMonth: "Este mês"
-        case .lastThreeMonths: "3 meses"
-        case .thisYear: "Este ano"
-        }
-    }
-
-    var monthMultiplier: Decimal {
-        switch self {
-        case .thisMonth: 1
-        case .lastThreeMonths: 3
-        case .thisYear: 12
-        }
-    }
-}
-
-enum SubscriptionBrand: Hashable, Sendable {
-    case spotify
-    case netflix
-    case icloud
-    case figma
-    case youtube
-    case generic(symbol: String, tintHex: UInt)
-}
 
 struct Subscription: Identifiable, Hashable, Sendable {
     let id: UUID
@@ -55,7 +8,7 @@ struct Subscription: Identifiable, Hashable, Sendable {
     let planName: String
     let price: Decimal
     let dueDate: Date
-    let category: SubscriptionCategory
+    let category: Category
     let brand: SubscriptionBrand
     let isActive: Bool
 
@@ -65,7 +18,7 @@ struct Subscription: Identifiable, Hashable, Sendable {
         planName: String,
         price: Decimal,
         dueDate: Date,
-        category: SubscriptionCategory,
+        category: Category,
         brand: SubscriptionBrand,
         isActive: Bool = true
     ) {
@@ -90,13 +43,44 @@ struct Subscription: Identifiable, Hashable, Sendable {
     }
 }
 
-struct CategorySpending: Identifiable, Hashable, Sendable {
-    let id: SubscriptionCategory
-    let percentage: Int
-    let amount: Decimal
 
-    var category: SubscriptionCategory { id }
+
+enum SpendingPeriod: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case thisMonth
+    case lastThreeMonths
+    case lastSixMonths
+    case thisYear
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .thisMonth: "Este mês"
+        case .lastThreeMonths: "3 meses"
+        case .lastSixMonths: "6 meses"
+        case .thisYear: "Este ano"
+        }
+    }
+
+    var monthMultiplier: Decimal {
+        switch self {
+        case .thisMonth: 1
+        case .lastThreeMonths: 3
+        case .lastSixMonths: 6
+        case .thisYear: 12
+        }
+    }
 }
+
+enum SubscriptionBrand: Hashable, Sendable {
+    case spotify
+    case netflix
+    case icloud
+    case figma
+    case youtube
+    case generic(symbol: String, tintHex: UInt)
+}
+
 
 struct RecentActivity: Identifiable, Hashable, Sendable {
     let id: UUID

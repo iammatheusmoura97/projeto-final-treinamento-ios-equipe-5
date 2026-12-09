@@ -46,7 +46,6 @@ struct HomeView: View {
             }
         }
         .appScreenBackground()
-        //.background(theme.homeBackgroundGradient.ignoresSafeArea())
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 HomeBrandHeaderView()

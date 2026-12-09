@@ -8,12 +8,6 @@ struct UpcomingRenewalsSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeaderView(
-                title: "Próximas Renovações",
-                actionTitle: "Ver tudo",
-                onAction: onSeeAll
-            )
-            .padding(.horizontal, horizontalPadding)
 
             if items.isEmpty {
                 ContentUnavailableView(

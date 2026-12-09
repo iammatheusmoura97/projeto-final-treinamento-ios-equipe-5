@@ -99,7 +99,7 @@ private nonisolated struct SubscriptionDTO: Decodable, Sendable {
             planName: planName,
             price: price,
             dueDate: dueDate,
-            category: SubscriptionCategory(rawValue: category) ?? .other,
+            category: Category(rawValue: category) ?? .other,
             brand: brand.toModel(),
             isActive: isActive
         )
