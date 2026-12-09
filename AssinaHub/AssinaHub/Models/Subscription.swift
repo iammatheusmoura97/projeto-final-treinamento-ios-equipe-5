@@ -1,7 +1,6 @@
 import Foundation
 
 
-
 struct Subscription: Identifiable, Hashable, Sendable {
     let id: UUID
     let name: String
