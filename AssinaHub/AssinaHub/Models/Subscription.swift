@@ -16,6 +16,27 @@ enum SubscriptionCategory: String, CaseIterable, Identifiable, Hashable, Sendabl
     }
 }
 
+enum SubscriptionStatus: String, CaseIterable, Identifiable {
+    case all
+    case active
+    case paused
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all:
+            return "Todas"
+
+        case .active:
+            return "Ativas"
+
+        case .paused:
+            return "Pausadas"
+        }
+    }
+}
+
 enum SpendingPeriod: String, CaseIterable, Identifiable, Hashable, Sendable {
     case thisMonth
     case lastThreeMonths
@@ -57,7 +78,7 @@ struct Subscription: Identifiable, Hashable, Sendable {
     let dueDate: Date
     let category: SubscriptionCategory
     let brand: SubscriptionBrand
-    let isActive: Bool
+    var isActive: Bool
 
     init(
         id: UUID = UUID(),
