@@ -96,7 +96,7 @@ AssinaHub/AssinaHub/
 
 - **Caique Jeronimo de Araújo Aléo**: estrutura inicial da `MainTabView`, tela de login, Configurações, definição e persistência do tema, tela de Perfil.
 - **Felipe Suzuki da Cruz**
-- **Matheus Moura de Sousa**
+- **Matheus Moura Sousa**
 - **Deyvid Santos da Silva**
 - **Fabricio Fragoso Santos**
 

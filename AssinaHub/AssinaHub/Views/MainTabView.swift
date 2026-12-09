@@ -34,13 +34,8 @@ struct MainTabView: View {
                 authentication: authentication
             )
         case .subscriptions:
-            ContentUnavailableView(
-                "Em desenvolvimento",
-                systemImage: AppTab.subscriptions.systemImage,
-                description: Text("A listagem completa de assinaturas será adicionada em breve.")
-            )
-            .navigationTitle(AppTab.subscriptions.title)
-            .appScreenBackground()
+                ListView()
+            
         case .dashboard:
             AnalyticsView(subscriptionService: subscriptionService)
         case .settings:
