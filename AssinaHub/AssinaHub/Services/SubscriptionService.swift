@@ -9,6 +9,8 @@ struct HomeDashboardSnapshot: Sendable {
 protocol SubscriptionServicing: Sendable {
     func fetchHomeSnapshot() async throws -> HomeDashboardSnapshot
     func fetchReminders(days: Int) async throws -> [SubscriptionReminder]
+    /// Gasto mensal dos últimos `months` meses, do mais antigo para o mês atual.
+    func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending]
 }
 
 struct RemoteSubscriptionService: SubscriptionServicing {
@@ -46,6 +48,32 @@ struct RemoteSubscriptionService: SubscriptionServicing {
             bearerToken: token
         )
         return dtos.map { $0.toModel() }
+    }
+
+    func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending] {
+        guard let token = tokenProvider() else {
+            throw APIError.missingAccessToken
+        }
+
+        let dtos: [MonthlySpendingDTO] = try await apiClient.get(
+            path: "/api/dashboard/spending-history",
+            queryItems: [URLQueryItem(name: "months", value: String(months))],
+            bearerToken: token
+        )
+        return dtos.map { $0.toModel() }
+    }
+}
+
+private nonisolated struct MonthlySpendingDTO: Decodable, Sendable {
+    let month: Date
+    let amount: Decimal
+
+    @MainActor
+    func toModel() -> MonthlySpending {
+        MonthlySpending(
+            month: month,
+            amount: amount
+        )
     }
 }
 
@@ -208,6 +236,39 @@ struct MockSubscriptionService: SubscriptionServicing {
         }
     }
 
+    
+    func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending] {
+         switch mode {
+         case .sample:
+             return Self.sampleSpendingHistory(months: months)
+         case .empty:
+             return []
+         case let .failure(message):
+             throw MockServiceError(message: message)
+         }
+     }
+
+     /// Histórico simulado: parte do total atual e varia de forma determinística nos meses anteriores.
+     static func sampleSpendingHistory(
+         months: Int,
+         referenceDate: Date = .now,
+         calendar: Calendar = .current
+     ) -> [MonthlySpending] {
+         let currentTotal = sampleSubscriptions(referenceDate: referenceDate, calendar: calendar)
+             .filter(\.isActive)
+             .reduce(Decimal.zero) { $0 + $1.price }
+         let factors: [Decimal] = [0.72, 0.78, 0.86, 0.83, 0.91, 1.0]
+         guard let currentMonth = calendar.dateInterval(of: .month, for: referenceDate)?.start,
+               months > 0 else { return [] }
+
+         return (0..<months).reversed().compactMap { offset in
+             guard let month = calendar.date(byAdding: .month, value: -offset, to: currentMonth) else { return nil }
+             let factorIndex = max(0, factors.count - 1 - offset)
+             return MonthlySpending(month: month, amount: currentTotal * factors[factorIndex])
+         }
+     }
+    
+    
     static func sampleSubscriptions(
         referenceDate: Date = .now,
         calendar: Calendar = .current
