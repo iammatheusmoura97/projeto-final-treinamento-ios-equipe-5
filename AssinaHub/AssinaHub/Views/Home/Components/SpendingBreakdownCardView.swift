@@ -141,13 +141,13 @@ private struct SpendingDonutChartView: View {
             let isSelected = selectedCategory == nil || selectedCategory == item.category
             SectorMark(
                 angle: .value("Porcentagem", item.percentage),
-                innerRadius: .ratio(0.68),
+                innerRadius: .ratio(0.7),
                 outerRadius: selectedCategory == item.category ? .ratio(1.0) : .ratio(0.94),
                 angularInset: 3
             )
             .cornerRadius(6)
             .foregroundStyle(item.category.chartColor(in: theme))
-            .opacity(isSelected ? 1.0 : 0.35)
+            .opacity(isSelected ? 1.0 : 0.4)
         }
         .chartLegend(.hidden)
         .chartBackground { _ in
@@ -178,6 +178,7 @@ private struct SpendingDonutChartView: View {
     let sampleBreakdowns = [
         CategorySpending(id: .entertainment, percentage: 56, amount: 106.70),
         CategorySpending(id: .productivity, percentage: 29, amount: 55.00),
+        CategorySpending(id: .utilities, percentage: 15, amount: 29.90),
         CategorySpending(id: .other, percentage: 15, amount: 29.90)
     ]
 

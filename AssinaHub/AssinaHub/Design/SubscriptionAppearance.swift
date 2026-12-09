@@ -5,6 +5,7 @@ extension Category {
         switch self {
         case .entertainment: theme.chartEntertainment
         case .productivity: theme.chartProductivity
+        case .utilities: theme.chartUtilities
         case .other: theme.chartOther
         }
     }

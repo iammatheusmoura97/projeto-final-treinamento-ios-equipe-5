@@ -21,11 +21,12 @@ struct SmartTip: Hashable, Sendable {
     let message: String
 }
 
-extension SubscriptionCategory {
+extension Category {
     var systemImage: String {
         switch self {
         case .entertainment: "popcorn"
         case .productivity: "briefcase"
+        case .utilities: "book.and.wrench"
         case .other: "square.grid.2x2"
         }
     }

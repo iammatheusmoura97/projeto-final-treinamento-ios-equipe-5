@@ -3,6 +3,7 @@ import Foundation
 enum Category: String, CaseIterable, Identifiable, Hashable, Sendable {
     case entertainment
     case productivity
+    case utilities
     case other
 
     var id: String { rawValue }
@@ -11,6 +12,7 @@ enum Category: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch self {
         case .entertainment: "Entretenimento"
         case .productivity: "Produtividade"
+        case .utilities: "Utilidades"
         case .other: "Outros"
         }
     }
