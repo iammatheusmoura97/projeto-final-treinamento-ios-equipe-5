@@ -9,7 +9,7 @@ struct Subscription: Identifiable, Hashable, Sendable {
     let dueDate: Date
     let category: Category
     let brand: SubscriptionBrand
-    let isActive: Bool
+    var isActive: Bool
 
     init(
         id: UUID = UUID(),
