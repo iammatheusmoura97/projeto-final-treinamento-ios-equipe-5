@@ -16,7 +16,7 @@ struct AdditionalInfoView: View {
     @State private var paymentMethod: String = ""
     
     // o default vai ser no mesmo dia
-    @State private var remindMe: RemindMe = RemindMe(name: "Mesmo dia", qtdDays: 0)
+//    @State private var remindMe: RemindMe = RemindMe(name: "Mesmo dia", qtdDays: 0)
     
     // TODO - Para salvar a recorrencia de notificações, calcular a data a partir do dia que salvou o lembrete com base na periodicidade que foi selecionada, exceto a opção diariamento, porque a cobrança vai ser diaria, então vai avisar no mesmo dia
 //    @State private var listRemindMe: [RemindMe] = [
