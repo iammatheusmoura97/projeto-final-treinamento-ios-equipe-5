@@ -1,5 +1,22 @@
 import SwiftUI
 
+import Foundation
+
+public enum SubscriptionStatus: String, CaseIterable, Equatable, Hashable, Sendable {
+    case all
+    case active
+    case paused
+
+    var title: String {
+        switch self {
+        case .all: return "Todas"
+        case .active: return "Ativas"
+        case .paused: return "Pausadas"
+        }
+    }
+}
+
+
 struct SubscriptionFilterBarView: View {
 
     @Binding var selectedStatus: SubscriptionStatus

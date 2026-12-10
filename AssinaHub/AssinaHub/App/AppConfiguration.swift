@@ -6,7 +6,7 @@ nonisolated enum AppConfiguration {
     static let useMockLogin = true
 
     // true: usa dados mockados em memória; false: consome a API REST
-    static let useMockAPI = false
+    static let useMockAPI = true
 
     // IPv4 explícito: o Colima faz port-forward só em 127.0.0.1 (localhost resolve primeiro para ::1)
     static let apiBaseURL = URL(string: "http://127.0.0.1:3001")!

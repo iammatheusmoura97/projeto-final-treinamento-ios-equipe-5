@@ -3,7 +3,7 @@ import SwiftUI
 struct CategorySpendingRowView: View {
     private enum ColorSource {
         case fixed(Color)
-        case category(SubscriptionCategory)
+        case category(Category)
     }
 
     let title: String
