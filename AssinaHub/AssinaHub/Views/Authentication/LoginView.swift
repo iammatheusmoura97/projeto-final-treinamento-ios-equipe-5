@@ -20,7 +20,11 @@ struct LoginView: View {
                     .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
                     .listRowBackground(Color.clear)
             }
-
+        
+            Toggle("Mock", isOn: $viewModel.isMockEnabled)
+                .toggleStyle(.switch)
+                .tint(.red)
+            
             Section("Acesso") {
                 TextField("E-mail", text: $viewModel.email)
                     .textContentType(.emailAddress)

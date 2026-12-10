@@ -31,7 +31,7 @@ final class HomeViewModel {
         didSet { recomputeBreakdowns() }
     }
 
-    var selectedCategory: SubscriptionCategory?
+    var selectedCategory: Category?
 
     private(set) var loadState: LoadState = .idle
     private(set) var subscriptions: [Subscription] = []
@@ -75,15 +75,24 @@ final class HomeViewModel {
 
     func load(force: Bool = false) async {
         if !force, loadState == .loaded { return }
-        loadState = .loading
+        if loadState != .loaded {
+            loadState = .loading
+        }
 
         do {
-            let snapshot = try await subscriptionService.fetchHomeSnapshot()
+            async let snapshotTask = subscriptionService.fetchHomeSnapshot()
+            async let remindersTask = subscriptionService.fetchReminders(days: 7)
+            _ = try? await authentication.refreshCurrentUser()
+
+            let (snapshot, fetchedReminders) = try await (snapshotTask, remindersTask)
             guard !Task.isCancelled else { return }
 
             subscriptions = snapshot.subscriptions
             monthlySavings = snapshot.monthlySavings
-            recomputeAll(recentActivities: snapshot.recentActivities)
+            recomputeAll(
+                recentActivities: snapshot.recentActivities,
+                fetchedReminders: fetchedReminders
+            )
             loadState = .loaded
         } catch is CancellationError {
             return
@@ -92,7 +101,18 @@ final class HomeViewModel {
         }
     }
 
-    func toggleCategorySelection(_ category: SubscriptionCategory) {
+    func refreshReminders() async {
+        do {
+            let fetched = try await subscriptionService.fetchReminders(days: 7)
+            guard !Task.isCancelled else { return }
+            reminders = fetched
+            dueSoonCount = fetched.count
+        } catch {
+            // Mantém os lembretes já carregados caso o refresh pontual falhe.
+        }
+    }
+
+    func toggleCategorySelection(_ category: Category) {
         if selectedCategory == category {
             selectedCategory = nil
         } else {
@@ -102,7 +122,10 @@ final class HomeViewModel {
 
     // MARK: - Derived Computations
 
-    private func recomputeAll(recentActivities rawActivities: [RecentActivity]) {
+    private func recomputeAll(
+        recentActivities rawActivities: [RecentActivity],
+        fetchedReminders: [SubscriptionReminder]
+    ) {
         let referenceDate = Date.now
         let active = subscriptions.filter(\.isActive)
         let sortedByRenewal = active
@@ -110,7 +133,8 @@ final class HomeViewModel {
             .sorted { $0.days < $1.days }
 
         activeCount = active.count
-        dueSoonCount = sortedByRenewal.filter { $0.days <= 7 }.count
+        reminders = fetchedReminders
+        dueSoonCount = fetchedReminders.count
         totalMonthlySpending = active.reduce(Decimal.zero) { $0 + $1.price }
         totalMonthlySpendingText = AppFormatters.currency(totalMonthlySpending)
         monthlySavingsText = AppFormatters.currency(monthlySavings)
@@ -128,20 +152,9 @@ final class HomeViewModel {
                 brand: subscription.brand,
                 priceText: priceText,
                 dueDateText: dueDateText,
-                countdownText: countdownText,
-
+                countdownText: countdownText
             )
         }
-
-        reminders = sortedByRenewal
-            .filter { $0.days <= 7 }
-            .map { entry in
-                SubscriptionReminder(
-                    title: "\(entry.subscription.name) (\(entry.subscription.planName))",
-                    detail: AppFormatters.reminderDueDetail(price: entry.subscription.price, days: entry.days),
-                    daysRemaining: entry.days
-                )
-            }
 
         recentActivities = rawActivities.map { activity in
             RecentActivityItem(
@@ -165,13 +178,13 @@ final class HomeViewModel {
 
         let totalDouble = NSDecimalNumber(decimal: total).doubleValue
         guard totalDouble > 0 else {
-            categoryBreakdowns = SubscriptionCategory.allCases.map {
+            categoryBreakdowns = Category.allCases.map {
                 CategorySpending(id: $0, percentage: 0, amount: 0)
             }
             return
         }
 
-        let rawAmounts: [(SubscriptionCategory, Decimal)] = SubscriptionCategory.allCases.map { category in
+        let rawAmounts: [(Category, Decimal)] = Category.allCases.map { category in
             let sum = active
                 .filter { $0.category == category }
                 .reduce(Decimal.zero) { $0 + $1.price } * multiplier

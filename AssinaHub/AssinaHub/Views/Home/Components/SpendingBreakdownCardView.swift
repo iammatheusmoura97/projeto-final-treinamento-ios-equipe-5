@@ -8,8 +8,8 @@ struct SpendingBreakdownCardView: View {
     let breakdowns: [CategorySpending]
     let centerAmountText: String
     let centerSubtitle: String
-    let selectedCategory: SubscriptionCategory?
-    let onSelectCategory: (SubscriptionCategory) -> Void
+    let selectedCategory: Category?
+    let onSelectCategory: (Category) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -27,7 +27,7 @@ struct SpendingBreakdownCardView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(breakdowns) { item in
                         Button {
-                            withAnimation(.snappy(duration: 0.25)) {
+                            withAnimation(.snappy(duration: 0.35)) {
                                 onSelectCategory(item.category)
                             }
                         } label: {
@@ -130,7 +130,7 @@ private struct SpendingDonutChartView: View {
     let breakdowns: [CategorySpending]
     let centerAmountText: String
     let centerSubtitle: String
-    let selectedCategory: SubscriptionCategory?
+    let selectedCategory: Category?
 
     private var visibleBreakdowns: [CategorySpending] {
         breakdowns.filter { $0.percentage > 0 }
@@ -141,13 +141,13 @@ private struct SpendingDonutChartView: View {
             let isSelected = selectedCategory == nil || selectedCategory == item.category
             SectorMark(
                 angle: .value("Porcentagem", item.percentage),
-                innerRadius: .ratio(0.68),
+                innerRadius: .ratio(0.7),
                 outerRadius: selectedCategory == item.category ? .ratio(1.0) : .ratio(0.94),
                 angularInset: 3
             )
             .cornerRadius(6)
             .foregroundStyle(item.category.chartColor(in: theme))
-            .opacity(isSelected ? 1.0 : 0.35)
+            .opacity(isSelected ? 1.0 : 0.4)
         }
         .chartLegend(.hidden)
         .chartBackground { _ in
@@ -172,12 +172,13 @@ private struct SpendingDonutChartView: View {
 
 #Preview("Breakdown") {
     @Previewable @State var period: SpendingPeriod = .thisMonth
-    @Previewable @State var selectedCategory: SubscriptionCategory?
+    @Previewable @State var selectedCategory: Category?
 
     let theme = AppTheme.preview
     let sampleBreakdowns = [
         CategorySpending(id: .entertainment, percentage: 56, amount: 106.70),
         CategorySpending(id: .productivity, percentage: 29, amount: 55.00),
+        CategorySpending(id: .utilities, percentage: 15, amount: 29.90),
         CategorySpending(id: .other, percentage: 15, amount: 29.90)
     ]
 

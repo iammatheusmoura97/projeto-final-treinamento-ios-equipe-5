@@ -4,25 +4,39 @@ import Observation
 @MainActor
 protocol AuthenticationServicing: AnyObject {
     var currentUser: AppUser? { get }
+    var accessToken: String? { get }
     var isAuthenticated: Bool { get }
 
     @discardableResult
     func signIn(email: String, password: String) async throws -> AppUser
+    @discardableResult
+    func refreshCurrentUser() async throws -> AppUser
     func logout()
 }
 
 @MainActor
 @Observable
 final class AuthenticationService: AuthenticationServicing {
+    private let apiClient: APIClient
+    private let useMockAPI: Bool
+
     private(set) var currentUser: AppUser?
+    private(set) var accessToken: String?
 
     var isAuthenticated: Bool { currentUser != nil }
 
-    init(initialUser: AppUser? = nil) {
+    init(
+        apiClient: APIClient = APIClient(),
+        useMockAPI: Bool = AppConfiguration.useMockAPI,
+        initialUser: AppUser? = nil,
+        initialToken: String? = nil
+    ) {
+        self.apiClient = apiClient
+        self.useMockAPI = useMockAPI
         self.currentUser = initialUser
+        self.accessToken = initialToken
     }
 
-    // Validação temporária para teste local. Não autentica uma conta real.
     @discardableResult
     func signIn(email: String, password: String) async throws -> AppUser {
         guard AppConfiguration.useMockLogin else {
@@ -30,24 +44,62 @@ final class AuthenticationService: AuthenticationServicing {
         }
 
         let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard normalizedEmail == "demo@assinahub.com", password == "demo123" else {
-            throw SignInError.invalidCredentials
+
+        if useMockAPI {
+            guard normalizedEmail == "demo@assinahub.com", password == "demo123" else {
+                throw SignInError.invalidCredentials
+            }
+            let user = AppUser(id: "demo-user", name: "Conta demo", email: normalizedEmail)
+            currentUser = user
+            accessToken = "mock-token"
+            return user
         }
 
-        let user = AppUser(id: "demo-user", name: "Conta demo", email: normalizedEmail)
+        let response: LoginResponseDTO = try await apiClient.post(
+            path: "/api/auth/login",
+            body: LoginRequestDTO(email: normalizedEmail, password: password)
+        )
+
+        let user = response.user.toModel()
+        accessToken = response.token
+        currentUser = user
+        return user
+    }
+
+    @discardableResult
+    func refreshCurrentUser() async throws -> AppUser {
+        if useMockAPI {
+            guard let currentUser else { throw APIError.missingAccessToken }
+            return currentUser
+        }
+
+        guard let accessToken else {
+            throw APIError.missingAccessToken
+        }
+
+        let dto: LoginResponseDTO.UserDTO = try await apiClient.get(
+            path: "/api/auth/me",
+            bearerToken: accessToken
+        )
+        let user = dto.toModel()
         currentUser = user
         return user
     }
 
     func logout() {
         currentUser = nil
+        accessToken = nil
     }
 
     static func preview(authenticated: Bool = true) -> AuthenticationService {
         let user = authenticated
             ? AppUser(id: "preview-user", name: "Conta demo", email: "demo@assinahub.com")
             : nil
-        return AuthenticationService(initialUser: user)
+        return AuthenticationService(
+            useMockAPI: true,
+            initialUser: user,
+            initialToken: authenticated ? "preview-token" : nil
+        )
     }
 
     private enum SignInError: LocalizedError {
@@ -63,4 +115,26 @@ final class AuthenticationService: AuthenticationServicing {
             }
         }
     }
+}
+
+private nonisolated struct LoginRequestDTO: Encodable, Sendable {
+    let email: String
+    let password: String
+}
+
+private nonisolated struct LoginResponseDTO: Decodable, Sendable {
+    struct UserDTO: Decodable, Sendable {
+        let id: String
+        let name: String?
+        let email: String?
+        let profilePhoto: URL?
+
+        @MainActor
+        func toModel() -> AppUser {
+            AppUser(id: id, name: name, email: email, profilePhoto: profilePhoto)
+        }
+    }
+
+    let token: String
+    let user: UserDTO
 }

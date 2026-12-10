@@ -46,7 +46,6 @@ struct HomeView: View {
             }
         }
         .appScreenBackground()
-        //.background(theme.homeBackgroundGradient.ignoresSafeArea())
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 HomeBrandHeaderView()
@@ -81,6 +80,9 @@ struct HomeView: View {
             switch destination {
             case .reminders:
                 RemindersSheetView(reminders: viewModel.reminders)
+                    .task {
+                        await viewModel.refreshReminders()
+                    }
             }
         }
         .task {

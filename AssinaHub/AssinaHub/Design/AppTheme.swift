@@ -80,6 +80,7 @@ final class AppTheme {
 
     let chartEntertainment = Color(red: 0.16, green: 0.33, blue: 0.63)
     let chartProductivity = Color(red: 0.87, green: 0.23, blue: 0.24)
+    let chartUtilities = Color(red: 0.20, green: 0.65, blue: 0.35)
     let chartOther = Color("ChartOther")
 
     static var preview: AppTheme {

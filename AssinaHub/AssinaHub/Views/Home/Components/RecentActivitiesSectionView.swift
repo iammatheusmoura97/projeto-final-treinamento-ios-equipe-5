@@ -6,11 +6,9 @@ struct RecentActivitiesSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeaderView(
-                title: "Recentes",
-                actionTitle: "Ver tudo",
-                onAction: onSeeAll
-            )
+            Text("Próximas Renovações")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.primary)
 
             if items.isEmpty {
                 ContentUnavailableView(

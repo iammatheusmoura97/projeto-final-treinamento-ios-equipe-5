@@ -36,7 +36,8 @@ enum AppFormatters {
         let formattedPrice = currency(price)
         let suffix: String = switch days {
         case 0: "Vence hoje"
-        case 1: "Vence em 1 dia"
+        case 1: "Vence amanhã"
+        case 2: "Vence depois de amanhã"
         default: "Vence em \(days) dias"
         }
         return "\(formattedPrice) • \(suffix)"
