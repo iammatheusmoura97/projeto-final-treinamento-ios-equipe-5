@@ -23,11 +23,7 @@ struct SubscriptionHeaderView: View {
             Spacer()
 
             NavigationLink {
-
-                ContentUnavailableView(
-                    "Em desenvolvimento",
-                    systemImage: "plus"
-                )
+                BrandSelectionView()
 
             } label: {
 
