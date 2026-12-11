@@ -8,15 +8,32 @@ protocol AuthenticationServicing: AnyObject {
     var isAuthenticated: Bool { get }
 
     @discardableResult
-    func signIn(email: String, password: String) async throws -> AppUser
+    func signIn(
+        email: String,
+        password: String
+    ) async throws -> AppUser
+
+    @discardableResult
+    func register(
+        name: String,
+        email: String,
+        password: String,
+        photoData: Data?
+    ) async throws -> AppUser
+
     @discardableResult
     func refreshCurrentUser() async throws -> AppUser
+    
+    @discardableResult
+    func signInWithGoogle() async throws -> AppUser
+
     func logout()
 }
 
 @MainActor
 @Observable
 final class AuthenticationService: AuthenticationServicing {
+    private let firebase = FirebaseAuthService()
     private let apiClient: APIClient
     private let useMockAPI: Bool
 
@@ -33,12 +50,39 @@ final class AuthenticationService: AuthenticationServicing {
     ) {
         self.apiClient = apiClient
         self.useMockAPI = useMockAPI
-        self.currentUser = initialUser
+        self.currentUser = initialUser ?? (AppConfiguration.useFirebaseAuth ? firebase.currentUser() : nil)
         self.accessToken = initialToken
+    }
+    
+    @discardableResult
+    func register(
+        name: String,
+        email: String,
+        password: String,
+        photoData: Data?
+    ) async throws -> AppUser {
+
+        let user = try await firebase.register(
+            name: name,
+            email: email,
+            password: password,
+            photoData: photoData
+        )
+
+        currentUser = user
+        accessToken = try? await firebase.token()
+
+        return user
     }
 
     @discardableResult
     func signIn(email: String, password: String) async throws -> AppUser {
+        if AppConfiguration.useFirebaseAuth {
+            let user = try await firebase.signIn(email: email, password: password)
+            currentUser = user
+            accessToken = try? await firebase.token()
+            return user
+        }
         guard AppConfiguration.useMockLogin else {
             throw SignInError.ssoNotImplemented
         }
@@ -65,9 +109,26 @@ final class AuthenticationService: AuthenticationServicing {
         currentUser = user
         return user
     }
+    
+    @discardableResult
+    func signInWithGoogle() async throws -> AppUser {
+
+        let user = try await firebase.signInWithGoogle()
+
+        currentUser = user
+        accessToken = try? await firebase.token()
+
+        return user
+    }
 
     @discardableResult
     func refreshCurrentUser() async throws -> AppUser {
+        if AppConfiguration.useFirebaseAuth {
+            let user = try await firebase.refresh()
+            currentUser = user
+            accessToken = try? await firebase.token()
+            return user
+        }
         if useMockAPI {
             guard let currentUser else { throw APIError.missingAccessToken }
             return currentUser
@@ -87,6 +148,10 @@ final class AuthenticationService: AuthenticationServicing {
     }
 
     func logout() {
+        if AppConfiguration.useFirebaseAuth {
+            try? firebase.logout()
+            firebase.signOutGoogle()
+        }
         currentUser = nil
         accessToken = nil
     }
