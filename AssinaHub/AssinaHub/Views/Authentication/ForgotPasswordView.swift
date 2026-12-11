@@ -40,7 +40,7 @@ struct ForgotPasswordView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    // MARK: - Header
+    // Header
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -74,7 +74,7 @@ struct ForgotPasswordView: View {
         }
     }
 
-    // MARK: - Form
+    // Form
 
     private var recoveryForm: some View {
         VStack(spacing: 24) {
@@ -132,7 +132,7 @@ struct ForgotPasswordView: View {
         }
     }
 
-    // MARK: - Success
+    // Success
 
     private var successContent: some View {
         VStack(spacing: 24) {
@@ -163,7 +163,7 @@ struct ForgotPasswordView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Actions
+    // Actions
 
     @MainActor
     private func sendRecoveryEmail() async {

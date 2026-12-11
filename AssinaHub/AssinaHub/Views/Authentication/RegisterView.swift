@@ -1,180 +1,305 @@
 import SwiftUI
 import PhotosUI
+import UIKit
 
 struct RegisterView: View {
 
-    let onRegister: (
-        String,
-        String,
-        String,
-        Data?
-    ) async throws -> Void
+    @State private var viewModel: RegisterViewModel
+    @State private var selectedPhoto: PhotosPickerItem?
 
     @Environment(\.dismiss) private var dismiss
 
-    @State private var name = ""
-    @State private var email = ""
-    @State private var password = ""
-
-    @State private var selectedPhoto: PhotosPickerItem?
-    @State private var photoData: Data?
-
-    @State private var isRegistering = false
-    @State private var errorMessage: String?
-
-    private var canRegister: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        && email.contains("@")
-        && password.count >= 6
-        && !isRegistering
+    init(authentication: AuthenticationService) {
+        _viewModel = State(
+            initialValue: RegisterViewModel(
+                authentication: authentication
+            )
+        )
     }
 
     var body: some View {
-        Form {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
 
-            Section {
-                VStack(spacing: 16) {
+                // Header
 
-                    avatar
+                header
 
-                    Text("Criar conta")
-                        .font(.largeTitle.bold())
+                // Avatar
 
-                    Text("Comece a organizar suas assinaturas.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 20)
-                .listRowBackground(Color.clear)
-            }
+                avatarSection
 
-            Section("Dados pessoais") {
+                // Form
 
-                TextField("Nome completo", text: $name)
-                    .textContentType(.name)
+                registrationForm
 
-                TextField("E-mail", text: $email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                // Footer
 
-                SecureField("Senha", text: $password)
-                    .textContentType(.newPassword)
+                footer
 
             }
-
-            Section {
-                Button {
-                    register()
-                } label: {
-
-                    HStack(spacing: 8) {
-
-                        if isRegistering {
-                            ProgressView()
-                        }
-
-                        Text(
-                            isRegistering
-                            ? "Criando conta..."
-                            : "Criar minha conta"
-                        )
-                        .fontWeight(.semibold)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!canRegister)
-
-            } footer: {
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                } else {
-                    Text("A senha deve conter pelo menos 6 caracteres.")
-                }
-            }
-
-            Section {
-                Button("Já tenho uma conta") {
-                    dismiss()
-                }
-                .frame(maxWidth: .infinity)
-            }
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 32)
         }
-        .navigationTitle("Cadastro")
-        .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
-        .onChange(of: selectedPhoto) { _, newPhoto in
+        .appScreenBackground()
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: selectedPhoto) { _, photo in
             Task {
-                photoData = try? await newPhoto?.loadTransferable(
-                    type: Data.self
-                )
+                await loadPhoto(photo)
             }
         }
     }
 
-    private var avatar: some View {
-        PhotosPicker(
-            selection: $selectedPhoto,
-            matching: .images
-        ) {
+    // Header
 
-            VStack(spacing: 8) {
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
 
-                Group {
-                    if let photoData,
-                       let image = UIImage(data: photoData) {
+            Text("Crie sua conta")
+                .font(.system(
+                    size: 32,
+                    weight: .bold,
+                    design: .rounded
+                ))
 
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFill()
+            Text(
+                "Comece a organizar suas assinaturas em um só lugar."
+            )
+            .font(.body)
+            .foregroundStyle(.secondary)
+            .fixedSize(
+                horizontal: false,
+                vertical: true
+            )
+        }
+        .frame(
+            maxWidth: .infinity,
+            alignment: .leading
+        )
+    }
 
-                    } else {
+    // Avatar
 
-                        Image(systemName: "person.crop.circle.fill")
+    private var avatarSection: some View {
+        VStack(spacing: 16) {
+
+            ZStack(alignment: .bottomTrailing) {
+
+                PhotosPicker(
+                    selection: $selectedPhoto,
+                    matching: .images
+                ) {
+                    Group {
+                        if let data = viewModel.photoData,
+                           let image = UIImage(data: data) {
+
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+
+                        } else {
+                            Image(
+                                systemName: "person.crop.circle.fill"
+                            )
                             .resizable()
                             .scaledToFit()
                             .foregroundStyle(.secondary)
+                        }
                     }
+                    .frame(width: 96, height: 96)
+                    .clipShape(Circle())
                 }
-                .frame(width: 100, height: 100)
-                .clipShape(Circle())
-
-                Label(
-                    "Adicionar foto",
-                    systemImage: "camera"
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    viewModel.photoData == nil
+                        ? "Adicionar foto"
+                        : "Alterar foto"
                 )
-                .font(.subheadline)
+
+                // Botão de remoção sobreposto ao avatar
+                if viewModel.photoData != nil {
+                    Button {
+                        selectedPhoto = nil
+                        viewModel.photoData = nil
+                    } label: {
+                        Image(systemName: "trash.fill")
+                            .font(.system(
+                                size: 12,
+                                weight: .semibold
+                            ))
+                            .foregroundStyle(.white)
+                            .frame(width: 32, height: 32)
+                            .background(
+                                .red,
+                                in: Circle()
+                            )
+                            .overlay {
+                                Circle()
+                                    .strokeBorder(
+                                        Color(.systemBackground),
+                                        lineWidth: 2
+                                    )
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remover foto")
+                    .offset(x: 8, y: 8)
+                }
             }
+            .frame(width: 96, height: 96)
+
+            Text(
+                viewModel.photoData == nil
+                    ? "Adicionar foto (opcional)"
+                    : "Toque na foto para alterar"
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // Registration Form
+
+    private var registrationForm: some View {
+        VStack(spacing: 24) {
+
+            VStack(spacing: 16) {
+
+                AuthTextField(
+                    title: "Nome",
+                    placeholder: "Seu nome completo",
+                    icon: "person",
+                    text: $viewModel.name,
+                    contentType: .name
+                )
+
+                AuthTextField(
+                    title: "E-mail",
+                    placeholder: "seu@email.com",
+                    icon: "envelope",
+                    text: $viewModel.email,
+                    keyboardType: .emailAddress,
+                    contentType: .emailAddress
+                )
+
+                AuthTextField(
+                    title: "Senha",
+                    placeholder: "Mínimo de 6 caracteres",
+                    icon: "lock",
+                    text: $viewModel.password,
+                    isSecure: true,
+                    contentType: .newPassword
+                )
+            }
+
+            // Validation
+
+            if let errorMessage = viewModel.errorMessage {
+                HStack(alignment: .top, spacing: 8) {
+
+                    Image(
+                        systemName: "exclamationmark.circle.fill"
+                    )
+
+                    Text(errorMessage)
+                        .fixedSize(
+                            horizontal: false,
+                            vertical: true
+                        )
+                }
+                .font(.footnote)
+                .foregroundStyle(.red)
+                .frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
+            }
+
+            // Register Button
+
+            Button {
+                Task {
+                    await viewModel.register()
+                }
+            } label: {
+                HStack(spacing: 8) {
+
+                    if viewModel.isRegistering {
+                        ProgressView()
+                            .tint(.white)
+                    }
+
+                    Text(
+                        viewModel.isRegistering
+                            ? "Criando sua conta..."
+                            : "Criar conta"
+                    )
+                    .font(.headline)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(
+                .roundedRectangle(radius: 16)
+            )
+            .disabled(!viewModel.canRegister)
         }
     }
 
-    private func register() {
-        guard canRegister else { return }
+    // Footer
 
-        isRegistering = true
-        errorMessage = nil
+    private var footer: some View {
+        HStack(spacing: 8) {
 
-        Task {
-            defer { isRegistering = false }
+            Text("Já tem uma conta?")
+                .foregroundStyle(.secondary)
 
-            do {
-                try await onRegister(
-                    name.trimmingCharacters(in: .whitespacesAndNewlines),
-                    email.trimmingCharacters(in: .whitespacesAndNewlines),
-                    password,
-                    photoData
-                )
-
+            Button("Entrar") {
                 dismiss()
-
-            } catch {
-                errorMessage = error.localizedDescription
             }
+            .fontWeight(.semibold)
         }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity)
     }
+
+    // Photo Loading
+
+    @MainActor
+    private func loadPhoto(
+        _ photo: PhotosPickerItem?
+    ) async {
+
+        guard let photo else {
+            return
+        }
+
+        guard let data = try? await photo.loadTransferable(
+            type: Data.self
+        ),
+        let image = UIImage(data: data),
+        let jpeg = image.jpegData(
+            compressionQuality: 0.75
+        ) else {
+            return
+        }
+
+        // Evita restaurar uma foto removida enquanto o carregamento estava em andamento.
+        guard selectedPhoto == photo else {
+            return
+        }
+
+        viewModel.photoData = jpeg
+    }
+}
+
+#Preview {
+    RegisterView(authentication: AuthenticationService.preview(authenticated: false))
+        .environment(AppTheme.preview)
 }
