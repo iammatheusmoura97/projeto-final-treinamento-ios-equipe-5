@@ -6,6 +6,10 @@ struct ListView: View {
 
     @State private var viewModel = ListViewModel()
     @State private var selectedSubscription: Subscription?
+    
+    init(service: any SubscriptionServicing) {
+            _viewModel = State(initialValue: ListViewModel(service: service))
+        }
 
     var body: some View {
 
@@ -28,7 +32,27 @@ struct ListView: View {
                         pausedCount: viewModel.pausedCount
                     )
 
-                    if viewModel.subscriptions.isEmpty {
+                    if viewModel.isLoading && viewModel.subscriptions.isEmpty {
+                        ProgressView("Carregando assinaturas...")
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                        
+                    } else if let errorMessage = viewModel.errorMessage {
+                        ContentUnavailableView {
+                            Label (
+                                "Não foi possível carregar",
+                                systemImage: "wifi.exclamationmark"
+                            )
+                        } description: {
+                            Text(errorMessage)
+                        } actions: {
+                            Button("Tentar novamente") {
+                                Task {
+                                    await viewModel.loadSubscriptions()
+                                }
+                            }
+                        }
+                    } else if viewModel.subscriptions.isEmpty {
 
                         EmptySubscriptionsView()
 
@@ -37,25 +61,31 @@ struct ListView: View {
                         NoResultsView()
 
                     } else {
-
+                        
                         SubscriptionListContentView(
                             subscriptions: viewModel.filteredSubscriptions,
-                            onToggle: viewModel.toggleSubscription,
+                            onToggle: { subscription in
+                                Task {
+                                    await viewModel.toggleSubscription(subscription)
+                                }
+                            },
                             onSelect: {
                                 selectedSubscription = $0
                             },
-                            onDelete: viewModel.deleteSubscription
+                            onDelete: { subscription in
+                                Task {
+                                    await viewModel.deleteSubscription(subscription)
+                                }
+                            }
                         )
                     }
                 }
                 .padding()
-        }
-        .appScreenBackground()
-        .sheet(item: $selectedSubscription) { subscription in
+            }
+            .appScreenBackground()
+            .sheet(item: $selectedSubscription) { subscription in
 
-            DetailView(
-                subscription: subscription
-            )
+                DetailView(subscription: subscription)
         }
         .task {
             await viewModel.loadSubscriptions()

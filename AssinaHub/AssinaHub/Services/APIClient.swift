@@ -66,6 +66,75 @@ nonisolated struct APIClient: Sendable {
         request.httpBody = try Self.makeEncoder().encode(body)
         return try await perform(request)
     }
+    
+    func patch<Body: Encodable & Sendable, Response: Decodable & Sendable>(
+        path: String,
+        body: Body,
+        bearerToken: String? = nil
+    ) async throws -> Response {
+
+        var request = try makeRequest(
+            path: path,
+            method: "PATCH",
+            bearerToken: bearerToken
+        )
+
+        request.setValue(
+            "application/json",
+            forHTTPHeaderField: "Content-Type"
+        )
+
+        request.httpBody = try Self.makeEncoder().encode(body)
+
+        return try await perform(request)
+    }
+    
+    func delete(
+        path: String,
+        bearerToken: String? = nil
+    ) async throws {
+
+        let request = try makeRequest(
+            path: path,
+            method: "DELETE",
+            bearerToken: bearerToken
+        )
+
+        let (_, response) = try await session.data(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw APIError.invalidResponse
+        }
+
+        guard (200...299).contains(httpResponse.statusCode) else {
+            throw APIError.serverError(
+                statusCode: httpResponse.statusCode,
+                message: "Não foi possível excluir a assinatura."
+            )
+        }
+    }
+    
+    func put<Body: Encodable & Sendable, Response: Decodable & Sendable>(
+        path: String,
+        body: Body,
+        bearerToken: String? = nil
+    ) async throws -> Response {
+
+        var request = try makeRequest(
+            path: path,
+            method: "PUT",
+            bearerToken: bearerToken
+        )
+
+        request.setValue(
+            "application/json",
+            forHTTPHeaderField: "Content-Type"
+        )
+
+        request.httpBody = try Self.makeEncoder().encode(body)
+
+        return try await perform(request)
+    }
 
     private func makeRequest(
         path: String,

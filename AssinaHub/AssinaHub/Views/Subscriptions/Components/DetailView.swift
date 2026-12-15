@@ -115,6 +115,13 @@ struct DetailView: View {
                         )
 
                         Divider()
+                        
+                        DetailRowView(
+                                title: "Método de cobrança",
+                                value: subscription.billingCycle.title
+                            )
+
+                            Divider()
 
                         DetailRowView(
                             title: "Vencimento",
@@ -135,15 +142,32 @@ struct DetailView: View {
                 }
                 .padding(.horizontal)
             }
-            .appScreenBackground()
+            .navigationTitle("Detalhes da Assinatura")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Fechar") {
-                        dismiss()
+                    Menu {
+                        NavigationLink {
+                            BrandSelectionView()
+                        } label: {
+                            Label("Editar assinatura", systemImage: "pencil")
+                        }
+
+                        Button {
+                            dismiss()
+                        } label: {
+                            Label("Fechar detalhes", systemImage: "xmark")
+                        }
+
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.headline)
                     }
+                    .accessibilityLabel("Mais opções")
                 }
             }
         }
+        .presentationDetents([.height(600), .large])
+        .presentationDragIndicator(.visible)
     }
 }

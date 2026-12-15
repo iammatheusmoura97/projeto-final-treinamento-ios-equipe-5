@@ -12,6 +12,17 @@ extension Category {
 }
 
 extension SubscriptionBrand {
+    var apiValue: String {
+            switch self {
+            case .spotify: "spotify"
+            case .netflix: "netflix"
+            case .icloud: "icloud"
+            case .figma: "figma"
+            case .youtube: "youtube"
+            case .generic: "generic"
+            }
+        }
+    
     var symbolName: String {
         switch self {
         case .spotify: "music.note"
