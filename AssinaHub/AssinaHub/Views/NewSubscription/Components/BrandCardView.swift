@@ -2,15 +2,15 @@ import SwiftUI
 
 struct BrandCardView: View {
     
+    @Environment(AppTheme.self) private var theme
+
     let itemBrand: Brand
     let action: () -> Void
     
     var body: some View {
         Button(action: action) {
             VStack {
-                Image(itemBrand.iconName)
-                    .resizable()
-                    .scaledToFit()
+                BrandIconView(brand: itemBrand)
                     .frame(height: 50)
                 
                 Text(itemBrand.name)
@@ -20,14 +20,8 @@ struct BrandCardView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .padding()
-            .frame(maxWidth: .infinity, minHeight: 100)
-            .background(Color(.white))
-            .cornerRadius(12)
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.gray.opacity(0.3), lineWidth: 2)
-            }
+            .frame(maxWidth: .infinity, minHeight: 68, alignment: .center)
+            .surfaceCard(cornerRadius: 12)
         }
         .buttonStyle(.plain)
     }
