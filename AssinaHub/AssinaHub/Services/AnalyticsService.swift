@@ -7,6 +7,37 @@ protocol AnalyticsServicing: Sendable {
     func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending]
 }
 
+/// Endpoints do back-end (assina-hub-back) consumidos pela tela de Analytics.
+nonisolated enum AnalyticsEndpoint {
+    static let login = "/api/auth/login"
+    static let subscriptions = "/api/subscriptions"
+    static let spendingHistory = "/api/dashboard/spending-history"
+}
+
+/// Decide quando a tela de Analytics deve recorrer aos dados de mock.
+nonisolated enum AnalyticsFallbackPolicy {
+    /// `true` quando o servidor está inacessível ou falhou internamente (HTTP 5xx).
+    /// Erros como 401, 404 ou 400 não disparam o mock.
+    static func shouldUseMock(for error: Error) -> Bool {
+        guard let apiError = error as? APIError else { return false }
+        switch apiError {
+        case let .serverError(statusCode, _):
+            return statusCode >= 500
+        case .networkFailure, .invalidResponse:
+            return true
+        case .invalidURL, .missingAccessToken, .decodingFailure:
+            return false
+        }
+    }
+
+    static func noticeMessage(for error: Error) -> String {
+        if case let APIError.serverError(statusCode, _) = error {
+            return "O servidor retornou um erro interno (HTTP \(statusCode)). Exibindo dados de demonstração (mock)."
+        }
+        return "Não foi possível conectar ao servidor. Exibindo dados de demonstração (mock)."
+    }
+}
+
 struct AnalyticsService: AnalyticsServicing {
     static let defaultBaseURL = URL(string: "https://assina-hub-back.onrender.com")!
 
@@ -30,7 +61,7 @@ struct AnalyticsService: AnalyticsServicing {
     func fetchActiveSubscriptions() async throws -> [Subscription] {
         let dtos: [AnalyticsSubscriptionDTO] = try await performAuthenticated { token in
             try await apiClient.get(
-                path: "/api/subscriptions",
+                path: AnalyticsEndpoint.subscriptions,
                 queryItems: [URLQueryItem(name: "isActive", value: "true")],
                 bearerToken: token
             )
@@ -41,7 +72,7 @@ struct AnalyticsService: AnalyticsServicing {
     func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending] {
         let dtos: [AnalyticsMonthlySpendingDTO] = try await performAuthenticated { token in
             try await apiClient.get(
-                path: "/api/dashboard/spending-history",
+                path: AnalyticsEndpoint.spendingHistory,
                 queryItems: [URLQueryItem(name: "months", value: String(months))],
                 bearerToken: token
             )
@@ -121,7 +152,7 @@ private actor AnalyticsSessionManager {
 
         let task = Task<String, Error> {
             let response: AnalyticsLoginResponseDTO = try await apiClient.post(
-                path: "/api/auth/login",
+                path: AnalyticsEndpoint.login,
                 body: AnalyticsLoginRequestDTO(
                     email: Self.demoEmail,
                     password: Self.demoPassword

@@ -7,16 +7,23 @@ final class AnalyticsViewModel {
     private static let monthsInChart = 6
 
     private let analyticsService: any AnalyticsServicing
+    private let mockService: any AnalyticsServicing
 
     private(set) var loadState: LoadState = .idle
     private(set) var monthlySpending: [MonthlySpending] = []
     private(set) var categories: [CategorySpending] = []
     private(set) var smartTip: SmartTip?
+    /// Aviso exibido quando o servidor falhou e a tela passou a usar dados de mock.
+    private(set) var mockNotice: String?
 
     var selectedMonth: String?
 
-    init(analyticsService: any AnalyticsServicing) {
+    init(
+        analyticsService: any AnalyticsServicing,
+        mockService: any AnalyticsServicing = MockAnalyticsService(mode: .sample)
+    ) {
         self.analyticsService = analyticsService
+        self.mockService = mockService
     }
 
     convenience init() {
@@ -46,22 +53,52 @@ final class AnalyticsViewModel {
         loadState = .loading
 
         do {
-            async let active = analyticsService.fetchActiveSubscriptions()
-            async let history = analyticsService.fetchSpendingHistory(months: Self.monthsInChart)
-            let (loadedActive, loadedHistory) = try await (active, history)
+            let (loadedActive, loadedHistory) = try await fetchData(from: analyticsService)
             guard !Task.isCancelled else { return }
-
-            let activeSubscriptions = loadedActive.filter(\.isActive)
-            monthlySpending = loadedHistory
-            categories = makeCategories(from: activeSubscriptions)
-            smartTip = makeSmartTip(from: activeSubscriptions)
-            selectedMonth = monthlySpending.last?.label
-            loadState = .loaded
+            mockNotice = nil
+            apply(active: loadedActive, history: loadedHistory)
         } catch is CancellationError {
             return
+        } catch let error where AnalyticsFallbackPolicy.shouldUseMock(for: error) {
+            // Servidor inacessível ou erro interno (5xx): informa o usuário e usa dados de mock.
+            await loadMockData(reason: error)
         } catch {
             loadState = .failed(error.localizedDescription)
         }
+    }
+
+    func dismissMockNotice() {
+        mockNotice = nil
+    }
+
+    private func loadMockData(reason: Error) async {
+        do {
+            let (loadedActive, loadedHistory) = try await fetchData(from: mockService)
+            guard !Task.isCancelled else { return }
+            mockNotice = AnalyticsFallbackPolicy.noticeMessage(for: reason)
+            apply(active: loadedActive, history: loadedHistory)
+        } catch is CancellationError {
+            return
+        } catch {
+            loadState = .failed(reason.localizedDescription)
+        }
+    }
+
+    private func fetchData(
+        from service: any AnalyticsServicing
+    ) async throws -> ([Subscription], [MonthlySpending]) {
+        async let active = service.fetchActiveSubscriptions()
+        async let history = service.fetchSpendingHistory(months: Self.monthsInChart)
+        return try await (active, history)
+    }
+
+    private func apply(active loadedActive: [Subscription], history loadedHistory: [MonthlySpending]) {
+        let activeSubscriptions = loadedActive.filter(\.isActive)
+        monthlySpending = loadedHistory
+        categories = makeCategories(from: activeSubscriptions)
+        smartTip = makeSmartTip(from: activeSubscriptions)
+        selectedMonth = monthlySpending.last?.label
+        loadState = .loaded
     }
 
     /// Gasto mensal atual por categoria, maior primeiro.

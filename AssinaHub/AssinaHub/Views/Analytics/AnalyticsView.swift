@@ -50,11 +50,40 @@ struct AnalyticsView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .top) {
+            if let notice = viewModel.mockNotice {
+                mockNoticeBanner(notice)
+            }
+        }
+        .animation(.easeInOut, value: viewModel.mockNotice)
         .appScreenBackground()
         .navigationTitle(AppTab.dashboard.title)
         .task {
             await viewModel.load()
         }
+    }
+
+    private func mockNoticeBanner(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.icloud")
+                .foregroundStyle(.orange)
+            Text(message)
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                viewModel.dismissMockNotice()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityLabel("Fechar aviso")
+        }
+        .padding(12)
+        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 18)
+        .padding(.top, 4)
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     private var loadedContent: some View {
@@ -112,6 +141,23 @@ struct AnalyticsView: View {
 #Preview("Erro") {
     NavigationStack {
         AnalyticsView(analyticsService: MockAnalyticsService(mode: .failure("Sem conexão com o servidor.")))
+    }
+    .environment(AppTheme.preview)
+}
+
+#Preview("Servidor fora (mock)") {
+    struct InternalErrorService: AnalyticsServicing {
+        func fetchActiveSubscriptions() async throws -> [Subscription] {
+            throw APIError.serverError(statusCode: 500, message: "Erro interno no servidor.")
+        }
+
+        func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending] {
+            throw APIError.serverError(statusCode: 500, message: "Erro interno no servidor.")
+        }
+    }
+
+    return NavigationStack {
+        AnalyticsView(analyticsService: InternalErrorService())
     }
     .environment(AppTheme.preview)
 }
