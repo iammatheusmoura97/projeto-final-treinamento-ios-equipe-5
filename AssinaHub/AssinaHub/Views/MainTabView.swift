@@ -34,7 +34,7 @@ struct MainTabView: View {
                 authentication: authentication
             )
         case .subscriptions:
-                ListView()
+                ListView(service: subscriptionService)
             
         case .dashboard:
             AnalyticsView(subscriptionService: subscriptionService)

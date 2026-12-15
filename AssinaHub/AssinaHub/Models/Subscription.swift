@@ -16,6 +16,28 @@ enum SubscriptionCategory: String, CaseIterable, Identifiable, Hashable, Sendabl
     }
 }
 
+enum BillingCycle: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case monthly
+    case quarterly
+    case semiannual
+    case yearly
+    
+    var id: String { rawValue}
+    
+    var title: String {
+        switch self {
+        case .monthly:
+            "Mensal"
+        case .quarterly:
+            "Trimestral"
+        case .semiannual:
+            "Semestral"
+        case .yearly:
+            "Anual"
+        }
+    }
+}
+
 enum SpendingPeriod: String, CaseIterable, Identifiable, Hashable, Sendable {
     case thisMonth
     case lastThreeMonths
@@ -81,6 +103,7 @@ struct Subscription: Identifiable, Hashable, Sendable {
     let dueDate: Date
     let category: Category
     let brand: SubscriptionBrand
+    let billingCycle: BillingCycle
     var isActive: Bool
 
     init(
@@ -91,6 +114,7 @@ struct Subscription: Identifiable, Hashable, Sendable {
         dueDate: Date,
         category: Category,
         brand: SubscriptionBrand,
+        billingCycle: BillingCycle = .monthly,
         isActive: Bool = true
     ) {
         self.id = id
@@ -100,6 +124,7 @@ struct Subscription: Identifiable, Hashable, Sendable {
         self.dueDate = dueDate
         self.category = category
         self.brand = brand
+        self.billingCycle = billingCycle
         self.isActive = isActive
     }
 

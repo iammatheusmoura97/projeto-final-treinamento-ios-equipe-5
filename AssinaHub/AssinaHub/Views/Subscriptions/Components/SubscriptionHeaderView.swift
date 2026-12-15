@@ -13,7 +13,8 @@ struct SubscriptionHeaderView: View {
             VStack(alignment: .leading, spacing: 6) {
 
                 Text("Assinaturas")
-                    .font(.largeTitle.weight(.bold))
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .lineLimit(1)
 
                 Text("\(totalSubscriptions) assinaturas cadastradas")
                     .font(.subheadline)

@@ -11,6 +11,10 @@ protocol SubscriptionServicing: Sendable {
     func fetchReminders(days: Int) async throws -> [SubscriptionReminder]
     /// Gasto mensal dos últimos `months` meses, do mais antigo para o mês atual.
     func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending]
+    func fetchSubscriptions() async throws -> [Subscription]
+    func updateStatus(id: UUID, isActive: Bool) async throws -> Subscription
+    func deleteSubscription(id: UUID) async throws
+    func updateSubscription(id: UUID,subscription: Subscription) async throws -> Subscription
 }
 
 struct RemoteSubscriptionService: SubscriptionServicing {
@@ -61,6 +65,76 @@ struct RemoteSubscriptionService: SubscriptionServicing {
             bearerToken: token
         )
         return dtos.map { $0.toModel() }
+    }
+    
+    func fetchSubscriptions() async throws -> [Subscription] {
+        guard let token = tokenProvider() else {
+            throw APIError.missingAccessToken
+        }
+
+        let dto: [SubscriptionDTO] = try await apiClient.get(
+            path: "/api/subscriptions",
+            bearerToken: token
+        )
+        return dto.map { $0.toModel() }
+    }
+    
+    func updateStatus(id: UUID, isActive: Bool) async throws -> Subscription {
+
+        guard let token = tokenProvider() else {
+            throw APIError.missingAccessToken
+        }
+        
+        let body = UpdateStatusDTO(isActive: isActive)
+
+        let dto: SubscriptionDTO = try await apiClient.patch(
+            path: "/api/subscriptions/\(id.uuidString.lowercased())",
+            body: body,
+            bearerToken: token
+        )
+
+        return dto.toModel()
+    }
+    
+    func deleteSubscription(id: UUID) async throws {
+
+        guard let token = tokenProvider() else {
+            throw APIError.missingAccessToken
+        }
+
+        try await apiClient.delete(
+            path: "/api/subscriptions/\(id.uuidString.lowercased())",
+            bearerToken: token
+        )
+    }
+    
+    func updateSubscription(
+        id: UUID,
+        subscription: Subscription
+    ) async throws -> Subscription {
+
+        guard let token = tokenProvider() else {
+            throw APIError.missingAccessToken
+        }
+
+        let body = UpdateSubscriptionDTO(
+            name: subscription.name,
+            planName: subscription.planName,
+            price: subscription.price,
+            dueDate: subscription.dueDate,
+            category: subscription.category.rawValue,
+            brand: subscription.brand.apiValue,
+            billingCycle: subscription.billingCycle.rawValue,
+            isActive: subscription.isActive
+        )
+
+        let dto: SubscriptionDTO = try await apiClient.put(
+            path: "/api/subscriptions/\(id.uuidString)",
+            body: body,
+            bearerToken: token
+        )
+
+        return dto.toModel()
     }
 }
 
@@ -117,6 +191,7 @@ private nonisolated struct SubscriptionDTO: Decodable, Sendable {
     let dueDate: Date
     let category: String
     let brand: SubscriptionBrandDTO
+    let billingCycle: String
     let isActive: Bool
 
     @MainActor
@@ -129,6 +204,7 @@ private nonisolated struct SubscriptionDTO: Decodable, Sendable {
             dueDate: dueDate,
             category: Category(rawValue: category) ?? .other,
             brand: brand.toModel(),
+            billingCycle: BillingCycle(rawValue: billingCycle) ?? .monthly,
             isActive: isActive
         )
     }
@@ -180,6 +256,23 @@ private nonisolated struct SubscriptionBrandDTO: Decodable, Sendable {
         }
     }
 }
+
+private nonisolated struct UpdateStatusDTO: Encodable, Sendable {
+    let isActive: Bool
+}
+
+private nonisolated struct UpdateSubscriptionDTO: Encodable, Sendable {
+
+    let name: String
+    let planName: String
+    let price: Decimal
+    let dueDate: Date
+    let category: String
+    let brand: String
+    let billingCycle: String
+    let isActive: Bool
+}
+
 
 struct MockSubscriptionService: SubscriptionServicing {
     enum Mode: Sendable {
@@ -352,6 +445,45 @@ struct MockSubscriptionService: SubscriptionServicing {
                 brand: .figma
             )
         ]
+    }
+    
+    func fetchSubscriptions() async throws -> [Subscription] {
+        try await fetchHomeSnapshot().subscriptions
+    }
+    
+    func updateStatus(id: UUID, isActive: Bool) async throws -> Subscription {
+
+        var subscriptions = try await fetchSubscriptions()
+
+        guard let index = subscriptions.firstIndex(where: { $0.id == id }) else {
+            throw APIError.invalidResponse
+        }
+
+        subscriptions[index].isActive = isActive
+
+        return subscriptions[index]
+    }
+    
+    func deleteSubscription(id: UUID) async throws {
+        /// Mock: não realiza exclusão persistente.
+    }
+    
+    func updateSubscription(
+        id: UUID,
+        subscription: Subscription
+    ) async throws -> Subscription {
+
+        var subscriptions = try await fetchSubscriptions()
+
+        guard let index = subscriptions.firstIndex(where: {
+            $0.id == id
+        }) else {
+            throw APIError.invalidResponse
+        }
+
+        subscriptions[index] = subscription
+
+        return subscriptions[index]
     }
 
     private struct MockServiceError: LocalizedError {

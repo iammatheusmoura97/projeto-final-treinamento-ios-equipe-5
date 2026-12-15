@@ -6,10 +6,12 @@ import Observation
 final class ListViewModel {
 
     var subscriptions: [Subscription] = []
-
     var searchText = ""
-
     var selectedStatus: SubscriptionStatus = .all
+    var updatingSubscriptionIDs: Set<UUID> = []
+    
+    var isLoading = false
+    var errorMessage: String?
 
     private let service: SubscriptionServicing
 
@@ -48,33 +50,79 @@ final class ListViewModel {
 
     func loadSubscriptions() async {
         
-        guard subscriptions.isEmpty else {
-                    return
-                }
+        guard !isLoading else { return }
+        
+        isLoading = true
+        errorMessage = nil
+        
+        defer { isLoading = false}
         
         do {
-            let snapshot = try await service.fetchHomeSnapshot()
-            subscriptions = snapshot.subscriptions
+            subscriptions = try await service.fetchSubscriptions()
         } catch {
-            print(error.localizedDescription)
+            errorMessage = error.localizedDescription
         }
     }
     
-    func toggleSubscription(_ subscription: Subscription) {
+    func toggleSubscription(_ subscription: Subscription) async {
+
+        guard !updatingSubscriptionIDs.contains(subscription.id),
+              let index = subscriptions.firstIndex(where: {
+                  $0.id == subscription.id
+              }) else {
+            return
+        }
+
+        updatingSubscriptionIDs.insert(subscription.id)
+        defer {
+            updatingSubscriptionIDs.remove(subscription.id)
+        }
+
+        let newStatus = !subscriptions[index].isActive
+
+        do {
+            let updated = try await service.updateStatus(
+                id: subscription.id,
+                isActive: newStatus
+            )
+
+            if let updatedIndex = subscriptions.firstIndex(where: {
+                $0.id == subscription.id
+            }) {
+                subscriptions[updatedIndex] = updated
+            }
+
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func deleteSubscription(_ subscription: Subscription) async {
+
+        do {
+            try await service.deleteSubscription(id: subscription.id)
+            subscriptions.removeAll {
+                $0.id == subscription.id
+            }
+
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    
+    func updateSubscription(_ subscription: Subscription) async throws {
+
+        let updated = try await service.updateSubscription(
+            id: subscription.id,
+            subscription: subscription
+        )
 
         guard let index = subscriptions.firstIndex(
-            where: { $0.id == subscription.id }
+            where: { $0.id == updated.id }
         ) else {
             return
         }
 
-        subscriptions[index].isActive.toggle()
-    }
-    
-    func deleteSubscription(_ subscription: Subscription) {
-
-        subscriptions.removeAll {
-            $0.id == subscription.id
-        }
+        subscriptions[index] = updated
     }
 }
