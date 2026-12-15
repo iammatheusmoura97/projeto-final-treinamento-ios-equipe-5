@@ -3,17 +3,17 @@
 Aplicativo acadêmico iOS da Equipe 5 para centralizar assinaturas recorrentes, acompanhar gastos e consultar próximas renovações.
 
 ## Proposta
-O AssinaHub ajuda a visualizar serviços recorrentes em um só lugar: gastos mensais, categorias, próximas cobranças e histórico. A versão atual é um MVP com dados simulados e uma camada de integração REST opcional.
+O AssinaHub ajuda a visualizar serviços recorrentes em um só lugar: gastos mensais, categorias, próximas cobranças e histórico. A versão atual integra autenticação via Firebase (e-mail/senha e Google), consome uma API REST hospedada e mantém dados simulados como alternativa para execução offline.
 
 ## Funcionalidades
-- **Login:** e-mail e senha de demonstração; autenticação remota prevista na implementação REST.
+- **Autenticação:** login e cadastro por e-mail e senha com Firebase Auth, login com Google (SSO), recuperação de senha e logout. O login mock (`demo@assinahub.com` / `demo123`) continua disponível via configuração.
 - **Home:** resumo financeiro, atividades recentes, categorias e próximas renovações.
-- **Assinaturas:** lista, busca, filtros, detalhes e ações de pausar/ativar/excluir em memória. Essas alterações ainda não são persistidas nem sincronizadas com o Dashboard.
+- **Assinaturas:** lista, busca, filtros, detalhes, edição, pausar/ativar e excluir, sincronizados com a API (`/api/subscriptions`) quando `useMockAPI = false`; em modo mock as alterações ficam apenas em memória.
+- **Nova assinatura:** fluxo de cadastro (seleção de marca, valor e periodicidade, informações adicionais) integrado aos endpoints de marcas e de assinaturas.
 - **Dashboard:** histórico e distribuição de gastos com gráficos.
 - **Lembretes:** vencimentos próximos em modal, sem notificações push.
 - **Configurações:** tema Sistema, Claro ou Escuro, com preferência persistida.
 - **Perfil:** dados da sessão e logout.
-- **Novo cadastro:** telas em desenvolvimento, sem salvamento completo.
 
 ## Arquitetura
 Estrutura inspirada em MVVM com SwiftUI, `@Observable`, serviços e protocolos.
@@ -25,7 +25,7 @@ AssinaHub/AssinaHub/
 ├── Models/              # Modelos de domínio
 ├── ViewModels/          # Estado e regras das telas
 ├── Views/               # Interfaces e componentes
-├── Services/            # Autenticação, assinaturas, APIClient, BrandService
+├── Services/            # Autenticação (Firebase), assinaturas, nova assinatura, APIClient, BrandService
 ├── Design/              # AppTheme e identidade visual
 └── Resources/           # Assets
 ```
@@ -45,52 +45,52 @@ Fluxo principal: `View → ViewModel → Service → Model`. `AssinaHubApp` conf
 A preferência fica armazenada no contêiner local do aplicativo no simulador ou dispositivo; **não há arquivo JSON ou banco SQLite de assinaturas** no projeto fornecido.
 
 ### Demais dados
-- **Sessão:** mantida em memória pelo serviço de autenticação; não é uma sessão persistente segura entre reinicializações.
-- **Assinaturas:** a listagem permite mudanças em memória, mas não as salva em armazenamento local nem no backend.
-- **Home e Dashboard:** consultam serviço mock ou serviço remoto, conforme configuração; não há cache persistente implementado.
+- **Sessão:** gerenciada pelo Firebase Auth (o SDK mantém a sessão do usuário); o token é usado nas chamadas à API.
+- **Assinaturas, Home e Dashboard:** vêm da API REST (ou do serviço mock, conforme configuração). Não há cache local nem banco local (SwiftData/Core Data/SQLite).
 
 ## Tecnologias e dependências
-Swift, SwiftUI, Observation, Swift Charts, Foundation, URLSession, UserDefaults e SF Symbols. Não foram identificados pacotes externos obrigatórios no projeto iOS. O projeto declara deployment target **iOS 27.0** e Swift language version **5.0**: use Xcode/SDK compatível ou ajuste o target após verificar as APIs.
+Swift, SwiftUI, Observation, Swift Charts, Foundation, URLSession, UserDefaults e SF Symbols.
 
-## Tutorial: executar localmente no Mac (sem backend)
+Pacotes via Swift Package Manager:
+- **firebase-ios-sdk** (Firebase Auth)
+- **GoogleSignIn-iOS** (login com Google)
+
+O projeto declara deployment target **iOS 27.0** e Swift language version **5.0**: use Xcode/SDK compatível ou ajuste o target após verificar as APIs. O arquivo `GoogleService-Info.plist` já está em `AssinaHub/AssinaHub/`.
+
+## Configuração (`AppConfiguration.swift`)
+| Flag | Valor atual | Efeito |
+|---|---|---|
+| `useFirebaseAuth` | `true` | Usa Firebase Auth para login/cadastro |
+| `useMockLogin` | `false` | `true` usa login simulado |
+| `useMockAPI` | `false` | `true` usa dados simulados em memória |
+| `apiBaseURL` | `https://assina-hub-back.onrender.com` | URL da API REST |
+
+## Tutorial: executar localmente no Mac
 
 ### Pré-requisitos
-1. Um Mac com Xcode instalado e SDK compatível com o deployment target do projeto.
-2. Um simulador iOS instalado no Xcode.
-3. O repositório/ZIP do AssinaHub extraído.
+1. Mac com Xcode e SDK compatível com o deployment target.
+2. Um simulador iOS instalado.
+3. Repositório clonado.
 
 ### Passo a passo
-1. Abra a pasta do projeto e dê dois cliques em `AssinaHub/AssinaHub.xcodeproj`.
-2. No Xcode, abra `AssinaHub/AssinaHub/App/AppConfiguration.swift`.
-3. Para rodar sem servidor, defina:
-   ```swift
-   static let useMockLogin = true
-   static let useMockAPI = true
-   ```
-   **Atenção:** no ZIP original analisado, `useMockAPI` estava como `false`. Troque para `true` para não depender da API.
-4. Selecione o scheme **AssinaHub** na barra superior do Xcode.
-5. Selecione um simulador iPhone compatível com o target do projeto.
-6. Execute **Product > Build** (`Cmd+B`) para verificar erros de compilação.
-7. Se houver o erro `Cannot find type 'SubscriptionCategory' in scope`, abra `Views/Analytics/Components/CategorySpendingRowView.swift` e altere `case category(SubscriptionCategory)` para `case category(Category)`.
-8. Execute **Product > Run** (`Cmd+R`) e aguarde o simulador abrir.
-9. Faça login com:
-   - **E-mail:** `demo@assinahub.com`
-   - **Senha:** `demo123`
-10. Teste Home, Assinaturas, Dashboard, Configurações e Perfil. Altere o tema, feche e reabra o app para verificar a persistência.
+1. Abra `AssinaHub/AssinaHub.xcodeproj` e aguarde a resolução dos pacotes Swift.
+2. Para rodar sem backend, em `AssinaHub/AssinaHub/App/AppConfiguration.swift` defina `useMockLogin = true` e `useMockAPI = true` (e `useFirebaseAuth = false`, se necessário).
+3. Selecione o scheme **AssinaHub** e um simulador iPhone.
+4. Compile (`Cmd+B`) e execute (`Cmd+R`).
+5. No modo mock, entre com `demo@assinahub.com` / `demo123`. Com a configuração padrão, use uma conta Firebase (crie pela tela de cadastro) ou o login com Google.
+6. Teste Home, Assinaturas, Nova assinatura, Dashboard, Configurações e Perfil. Altere o tema, feche e reabra o app para verificar a persistência.
 
 ### Solução de problemas
-- **Não compila:** confira a versão do Xcode, o deployment target e o tipo `Category` acima.
-- **Erro de conexão:** confira se `useMockAPI = true` para uso sem backend.
-- **Alterações de assinaturas desaparecem:** comportamento esperado; as mudanças são apenas em memória.
-- **Login externo não funciona:** SSO não está integrado nesta versão.
+- **Não compila:** confira a versão do Xcode, o deployment target e a resolução dos pacotes.
+- **Erro de conexão:** a API está hospedada no Render e pode demorar a responder na primeira chamada; ou use `useMockAPI = true`.
+- **Alterações somem no modo mock:** esperado; ficam apenas em memória.
 
-## Execução com API REST (opcional)
-1. Providencie e inicie separadamente um backend compatível; ele **não está incluído** no ZIP.
-2. Em `AppConfiguration.swift`, defina `useMockAPI = false`.
-3. Confira `apiBaseURL`, atualmente `http://127.0.0.1:3001`. No simulador, esse endereço pode acessar o Mac; em dispositivo físico, configure o IP do servidor na rede.
-4. Verifique as políticas do **App Transport Security** para HTTP local. Prefira HTTPS em ambientes de distribuição.
-5. Valide os endpoints de autenticação e Dashboard (`/api/auth/login`, `/api/auth/me`, `/api/dashboard/home`, `/api/dashboard/reminders` e `/api/dashboard/spending-history`).
-6. O serviço de marcas do cadastro usa separadamente `http://localhost:3003/brands`; também requer um serviço externo.
+## API REST
+O backend é externo (não incluído neste repositório). Endpoints utilizados:
+- Auth: `/api/auth/login`, `/api/auth/me`
+- Dashboard: `/api/dashboard/home`, `/api/dashboard/reminders`, `/api/dashboard/spending-history`
+- Assinaturas: `/api/subscriptions` (listar, criar, atualizar, status, excluir)
+- Marcas: `/api/brands`
 
 ## Equipe
 - **Caique Jeronimo de Araújo Aléo:**
@@ -100,7 +100,7 @@ Swift, SwiftUI, Observation, Swift Charts, Foundation, URLSession, UserDefaults 
 - **Fabricio Fragoso Santos**
 
 ## Próximos passos
-Concluir cadastro e persistência de assinaturas, sincronizar as ações da listagem com os dados do Dashboard, consolidar o backend, evoluir autenticação e notificações, e adicionar testes automatizados.
+Adicionar notificações de lembretes, cache local, testes automatizados e evoluir o tratamento de erros e a experiência offline.
 
 ## Licença
 Projeto acadêmico. Licença de distribuição não identificada no material analisado.
