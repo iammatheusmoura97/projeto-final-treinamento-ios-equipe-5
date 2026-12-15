@@ -24,7 +24,6 @@ struct SubscriptionHeaderView: View {
 
             NavigationLink {
                 BrandSelectionView()
-
             } label: {
 
                 Image(systemName: "plus")
