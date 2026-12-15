@@ -8,6 +8,8 @@ final class LoginViewModel {
     private static let demoPassword = "demo123"
 
     private let authentication: any AuthenticationServicing
+    
+    private(set) var isSigningInWithGoogle = false // carregamento
 
     var email = ""
     var password = ""
@@ -48,6 +50,29 @@ final class LoginViewModel {
             password = ""
         } catch is CancellationError {
             return
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    
+    func signInWithGoogle() async {
+
+        guard !isSigningIn && !isSigningInWithGoogle else {
+            return
+        }
+
+        isSigningInWithGoogle = true
+        errorMessage = nil
+
+        defer {
+            isSigningInWithGoogle = false
+        }
+
+        do {
+            try await authentication.signInWithGoogle()
+
+            password = ""
+
         } catch {
             errorMessage = error.localizedDescription
         }
