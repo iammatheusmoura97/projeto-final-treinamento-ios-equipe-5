@@ -4,8 +4,21 @@ struct AnalyticsView: View {
     @State private var viewModel: AnalyticsViewModel
     @State private var isVisible = false
 
+    init(analyticsService: any AnalyticsServicing) {
+        _viewModel = State(initialValue: AnalyticsViewModel(analyticsService: analyticsService))
+    }
+
+    init() {
+        self.init(analyticsService: AnalyticsService())
+    }
+
+    /// Sobrecarga mantida para compatibilidade com a chamada existente na `MainTabView` sem alterá-la.
     init(subscriptionService: any SubscriptionServicing) {
-        _viewModel = State(initialValue: AnalyticsViewModel(subscriptionService: subscriptionService))
+        let isXcodePreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+        let service: any AnalyticsServicing = isXcodePreview
+            ? SubscriptionAnalyticsBridge(subscriptionService: subscriptionService)
+            : AnalyticsService()
+        self.init(analyticsService: service)
     }
 
     var body: some View {
@@ -84,21 +97,21 @@ struct AnalyticsView: View {
 
 #Preview("Carregado") {
     NavigationStack {
-        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .sample))
+        AnalyticsView(analyticsService: MockAnalyticsService(mode: .sample))
     }
     .environment(AppTheme.preview)
 }
 
 #Preview("Vazio") {
     NavigationStack {
-        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .empty))
+        AnalyticsView(analyticsService: MockAnalyticsService(mode: .empty))
     }
     .environment(AppTheme.preview)
 }
 
 #Preview("Erro") {
     NavigationStack {
-        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .failure("Sem conexão com o servidor.")))
+        AnalyticsView(analyticsService: MockAnalyticsService(mode: .failure("Sem conexão com o servidor.")))
     }
     .environment(AppTheme.preview)
 }

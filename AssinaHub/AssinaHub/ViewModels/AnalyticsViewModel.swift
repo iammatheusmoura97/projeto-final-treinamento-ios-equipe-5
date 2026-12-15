@@ -6,7 +6,7 @@ import Observation
 final class AnalyticsViewModel {
     private static let monthsInChart = 6
 
-    private let subscriptionService: any SubscriptionServicing
+    private let analyticsService: any AnalyticsServicing
 
     private(set) var loadState: LoadState = .idle
     private(set) var monthlySpending: [MonthlySpending] = []
@@ -15,8 +15,16 @@ final class AnalyticsViewModel {
 
     var selectedMonth: String?
 
-    init(subscriptionService: any SubscriptionServicing) {
-        self.subscriptionService = subscriptionService
+    init(analyticsService: any AnalyticsServicing) {
+        self.analyticsService = analyticsService
+    }
+
+    convenience init() {
+        self.init(analyticsService: AnalyticsService())
+    }
+
+    convenience init(subscriptionService: any SubscriptionServicing) {
+        self.init(analyticsService: SubscriptionAnalyticsBridge(subscriptionService: subscriptionService))
     }
 
     var selectedSpending: MonthlySpending? {
@@ -38,15 +46,15 @@ final class AnalyticsViewModel {
         loadState = .loading
 
         do {
-            async let snapshot = subscriptionService.fetchHomeSnapshot()
-            async let history = subscriptionService.fetchSpendingHistory(months: Self.monthsInChart)
-            let (loadedSnapshot, loadedHistory) = try await (snapshot, history)
+            async let active = analyticsService.fetchActiveSubscriptions()
+            async let history = analyticsService.fetchSpendingHistory(months: Self.monthsInChart)
+            let (loadedActive, loadedHistory) = try await (active, history)
             guard !Task.isCancelled else { return }
 
-            let active = loadedSnapshot.subscriptions.filter(\.isActive)
+            let activeSubscriptions = loadedActive.filter(\.isActive)
             monthlySpending = loadedHistory
-            categories = makeCategories(from: active)
-            smartTip = makeSmartTip(from: active)
+            categories = makeCategories(from: activeSubscriptions)
+            smartTip = makeSmartTip(from: activeSubscriptions)
             selectedMonth = monthlySpending.last?.label
             loadState = .loaded
         } catch is CancellationError {
