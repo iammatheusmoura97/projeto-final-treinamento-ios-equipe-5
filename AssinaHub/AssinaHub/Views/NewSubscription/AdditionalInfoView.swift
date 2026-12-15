@@ -1,97 +1,99 @@
-
 import SwiftUI
 
 struct AdditionalInfoView: View {
     
-    let brand: Brand
-    let amount: Decimal
-    let periodicity: String
+    @Bindable var draft: NewSubscriptionViewModel
+    let onSaved: () -> Void
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppTheme.self) private var theme
     
-    // TODO -  Campo que vai servir como tags, campo opcional
-    @State private var category: String = ""
-    
-    // Campo opcional
-    @State private var paymentMethod: String = ""
-    
-    // o default vai ser no mesmo dia
-//    @State private var remindMe: RemindMe = RemindMe(name: "Mesmo dia", qtdDays: 0)
-    
-    // TODO - Para salvar a recorrencia de notificações, calcular a data a partir do dia que salvou o lembrete com base na periodicidade que foi selecionada, exceto a opção diariamento, porque a cobrança vai ser diaria, então vai avisar no mesmo dia
-//    @State private var listRemindMe: [RemindMe] = [
-//        RemindMe(name: "Mesmo dia", qtdDays: 0),
-//        RemindMe(name: "1 dia antes", qtdDays: 1),
-//        RemindMe(name: "2 dias antes", qtdDays: 2),
-//        RemindMe(name: "1 semana antes", qtdDays: 7),
-//    ]
+    init(draft: NewSubscriptionViewModel, onSaved: @escaping () -> Void = {}) {
+        self.draft = draft
+        self.onSaved = onSaved
+    }
     
     var body: some View {
         Form {
             Section("Assinatura") {
                 HStack(spacing: 12) {
-                    Image(brand.iconName)
-                        .resizable()
-                        .scaledToFit()
+                    BrandIconView(brand: draft.brand)
                         .frame(width: 20, height: 28)
                     VStack(alignment: .leading) {
-                        Text(brand.name)
+                        Text(draft.brand.name)
                             .font(.body)
-                        Text("\(amount.formatted(.currency(code: "BRL"))) · \(periodicity)")
+                        Text("\(draft.amount.formatted(.currency(code: "BRL"))) · \(draft.periodicity)")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(theme.homeSecondaryText)
                     }
                     Spacer()
                     Button("Editar") {
                         dismiss()
                     }
                     .font(.subheadline)
+                    .buttonStyle(.borderless)
                 }
+                .listRowBackground(theme.homeCardBackground)
             }
-            
-//            Picker("Lembre-me", selection: $remindMe) {
-//                ForEach(listRemindMe, id: \.self) { itemRemindMe in
-//                    Text(itemRemindMe.name)
-//                        .tag(itemRemindMe.name)
-//                }
-//            }
-//            .pickerStyle(.inline)
             
             // TODO - Inserir icone de cartão de credito
             Section("Método de pagamento (opcional)") {
-                TextField("Método de pagamento", text: $paymentMethod)
+                TextField("Método de pagamento", text: $draft.paymentMethod)
+                    .listRowBackground(theme.homeCardBackground)
             }
             
-            // TODO - Inserir icone de TAG
-            Section("Categoria (opcional)") {
-                TextField("Categoria", text: $category)
+            Section("Categoria") {
+                Picker("Categoria", selection: $draft.category) {
+                    ForEach(SubscriptionCategory.allCases) { item in
+                        Text(item.title).tag(item)
+                    }
+                }
+                .listRowBackground(theme.homeCardBackground)
             }
             
-            // TODO - Criar o serviço post subscription
+            if let errorMessage = draft.errorMessage {
+                Section {
+                    Text(errorMessage)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .listRowBackground(theme.homeCardBackground)
+                }
+            }
         }
         .safeAreaInset(edge: .bottom) {
             Button {
-
+                Task {
+                    if await draft.save() { onSaved() }
+                }
             } label: {
-                Text("Salvar assinatura")
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(.blue)
-                    .foregroundStyle(.white)
-                    .cornerRadius(12)
+                Group {
+                    if draft.isSaving {
+                        ProgressView().tint(.white)
+                    } else {
+                        Text("Salvar assinatura")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
+            .disabled(draft.isSaving || !draft.isValid)
             .padding(.horizontal)
-
         }
+        .appScreenBackground()
         .navigationTitle("Nova assinatura")
     }
 }
 
 #Preview {
-    AdditionalInfoView(
-        brand: Brand(name: "Netflix", iconName: "netflix-logo", color: "#E50914"),
-        amount: 39.90,
-        periodicity: "Mensal"
-    )
+    NavigationStack {
+        AdditionalInfoView(
+            draft: NewSubscriptionViewModel(
+                brand: Brand(name: "Netflix", iconName: "netflix-logo", color: "#E50914")
+            )
+        )
+    }
+    .environment(AppTheme.preview)
 }

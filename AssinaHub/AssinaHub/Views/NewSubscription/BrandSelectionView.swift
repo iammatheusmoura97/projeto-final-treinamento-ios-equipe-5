@@ -1,45 +1,52 @@
-
 import SwiftUI
 
 struct BrandSelectionView: View {
     
-    @State private var viewModel = SubscriptionViewModel(service: BrandService())
+    @Environment(AuthenticationService.self) private var authentication
+    @Environment(AppTheme.self) private var theme
+    @State private var viewModel = SubscriptionViewModel()
     @State private var selectedBrand: Brand?
     
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading) {
-                if viewModel.errorMessage == nil {
-                    Text("O que você está pagando?")
-                        .font(.title2)
-                        .bold()
-                    
-                    Text("Escolha um serviço")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+        VStack(alignment: .leading) {
+            if viewModel.errorMessage == nil {
+                Text("O que você está pagando?")
+                    .font(.title2)
+                    .bold()
                 
-                BrandGridView(
-                    brands: viewModel.listBrand,
-                    isLoading: viewModel.isLoading,
-                    errorMessage: viewModel.errorMessage
-                ) { itemBrand in
-                    selectedBrand = itemBrand
-                }
-                .navigationDestination(item: $selectedBrand) { itemBrand in
-                    ValueAndPeriodicityView(itemBrand: itemBrand)
-                }
-                
+                Text("Escolha um serviço")
+                    .font(.subheadline)
+                    .foregroundStyle(theme.homeSecondaryText)
             }
-            .task {
-                await viewModel.loadBrands()
-            }
-            .padding(.horizontal)
             
+            BrandGridView(
+                brands: viewModel.listBrand,
+                isLoading: viewModel.isLoading,
+                errorMessage: viewModel.errorMessage
+            ) { itemBrand in
+                selectedBrand = itemBrand
+            }
+        }
+        .padding(.horizontal)
+        .appScreenBackground()
+        .navigationDestination(item: $selectedBrand) { itemBrand in
+            ValueAndPeriodicityView(itemBrand: itemBrand) {
+                selectedBrand = nil
+            }
+        }
+        .task {
+            viewModel.configure(service: BrandService(
+                tokenProvider: { [authentication] in authentication.accessToken }
+            ))
+            await viewModel.loadBrands()
         }
     }
 }
 
 #Preview {
-    BrandSelectionView()
+    NavigationStack {
+        BrandSelectionView()
+    }
+    .environment(AuthenticationService.preview())
+    .environment(AppTheme.preview)
 }

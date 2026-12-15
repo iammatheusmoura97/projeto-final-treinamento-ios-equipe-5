@@ -2,32 +2,28 @@ import SwiftUI
 
 struct ValueAndPeriodicityView: View {
     
-    @State private var amount: Decimal = 0
+    @Environment(AuthenticationService.self) private var authentication
+    @Environment(AppTheme.self) private var theme
+    @State private var draft: NewSubscriptionViewModel
+    @State private var brandsViewModel = SubscriptionViewModel()
+    
     @State private var showAmountError = false
-    
-    @State private var periodicity = "Mensalmente"
-    @State private var viewModel = SubscriptionViewModel(service: BrandService())
-    
-    @State private var selectedBrand: Brand
     @State private var showBrandSheet = false
     
-    @State private var listPeriodicity: [String] = [
-        "Diariarimente", "Semanalmente", "Mensalmente", "Anualmente"
-    ]
+    private let onSaved: () -> Void
     
-    init(itemBrand: Brand) {
-        _selectedBrand = State(wrappedValue: itemBrand)
+    init(itemBrand: Brand, onSaved: @escaping () -> Void = {}) {
+        _draft = State(wrappedValue: NewSubscriptionViewModel(brand: itemBrand))
+        self.onSaved = onSaved
     }
     
     var body: some View {
         Form {
             Section("Assinatura") {
                 HStack(spacing: 12) {
-                    Image(selectedBrand.iconName)
-                        .resizable()
-                        .scaledToFit()
+                    BrandIconView(brand: draft.brand)
                         .frame(width: 20, height: 28)
-                    Text(selectedBrand.name)
+                    Text(draft.brand.name)
                         .font(.body)
                     Spacer()
                     Button("Editar") {
@@ -36,86 +32,111 @@ struct ValueAndPeriodicityView: View {
                     .font(.subheadline)
                     .buttonStyle(.borderless)
                 }
-
+                .listRowBackground(theme.homeCardBackground)
             }
-                     
+            
+            Section("Plano") {
+                TextField("Plano (ex.: Premium)", text: $draft.planName)
+                    .listRowBackground(theme.homeCardBackground)
+            }
+            
             Section("Valor") {
-                TextField("Valor", value: $amount, format: .currency(code: "BRL"))
+                TextField("Valor", value: $draft.amount, format: .currency(code: "BRL"))
                     .keyboardType(.decimalPad)
-                    .onChange(of: amount) { _, newValue in
+                    .onChange(of: draft.amount) { _, newValue in
                         if newValue > 0 { showAmountError = false }
                     }
+                    .listRowBackground(theme.homeCardBackground)
                 if showAmountError {
                     Text("Informe um valor")
                         .font(.caption)
                         .foregroundStyle(.red)
+                        .listRowBackground(theme.homeCardBackground)
                 }
             }
             
-            Picker("Periodicidade", selection: $periodicity) {
-                ForEach(listPeriodicity, id: \.self) { itemPeriodicity in
-                    Text(itemPeriodicity).tag(itemPeriodicity)
+            Picker("Periodicidade", selection: $draft.periodicity) {
+                ForEach(NewSubscriptionViewModel.periodicities, id: \.self) { item in
+                    Text(item).tag(item)
                 }
             }
             .pickerStyle(.inline)
+            .listRowBackground(theme.homeCardBackground)
+            
+            Section("Vencimento") {
+                DatePicker(
+                    "Data de vencimento",
+                    selection: $draft.dueDate,
+                    displayedComponents: .date
+                )
+                .listRowBackground(theme.homeCardBackground)
+            }
+            
+            if let errorMessage = draft.errorMessage {
+                Section {
+                    Text(errorMessage)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .listRowBackground(theme.homeCardBackground)
+                }
+            }
         }
+        .appScreenBackground()
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 12) {
-                Button {
-                    if amount <= 0 {
-                        showAmountError = true
-                        return
-                    }
-                    guard !periodicity.isEmpty else { return }
-                } label: {
-                    Text("Salvar agora")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .foregroundStyle(.blue)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(.blue, lineWidth: 1)
-                        )
-                }
-                .buttonStyle(.plain)
-                
-                
                 NavigationLink {
-                    AdditionalInfoView(brand: selectedBrand, amount: amount, periodicity: periodicity)
+                    AdditionalInfoView(draft: draft, onSaved: onSaved)
                 } label: {
                     Text("Continuar")
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(.blue)
+                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .foregroundStyle(.white)
-                        .cornerRadius(12)
                 }
                 .buttonStyle(.plain)
-                .disabled(amount <= 0 || periodicity.isEmpty)
-                .opacity((amount <= 0 || periodicity.isEmpty) ? 0.5 : 1)
-
-                
+                .disabled(!draft.isValid)
+                .opacity(draft.isValid ? 1 : 0.5)
             }
             .padding(.horizontal)
         }
         .navigationTitle("Nova assinatura")
+        .task {
+            draft.configure(service: NewSubscriptionService(
+                tokenProvider: { [authentication] in authentication.accessToken }
+            ))
+        }
         .sheet(isPresented: $showBrandSheet) {
             NavigationStack {
                 BrandGridView(
-                    brands: viewModel.listBrand,
-                    isLoading: viewModel.isLoading,
-                    errorMessage: viewModel.errorMessage
+                    brands: brandsViewModel.listBrand,
+                    isLoading: brandsViewModel.isLoading,
+                    errorMessage: brandsViewModel.errorMessage
                 ) { itemBrand in
-                    selectedBrand = itemBrand
+                    draft.brand = itemBrand
                     showBrandSheet = false
                 }
                 .padding(.horizontal)
+                .appScreenBackground()
                 .navigationTitle("Escolher marca")
                 .navigationBarTitleDisplayMode(.inline)
                 .task {
-                    await viewModel.loadBrands()
+                    brandsViewModel.configure(service: BrandService(
+                        tokenProvider: { [authentication] in authentication.accessToken }
+                    ))
+                    await brandsViewModel.loadBrands()
                 }
             }
+            .environment(theme)
         }
     }
+}
+
+#Preview {
+    NavigationStack {
+        ValueAndPeriodicityView(
+            itemBrand: Brand(name: "Netflix", iconName: "netflix-logo", color: "#E50914")
+        )
+    }
+    .environment(AuthenticationService.preview())
+    .environment(AppTheme.preview)
 }
