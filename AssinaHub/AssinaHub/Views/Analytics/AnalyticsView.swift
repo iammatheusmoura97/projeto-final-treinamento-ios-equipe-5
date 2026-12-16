@@ -4,8 +4,14 @@ struct AnalyticsView: View {
     @State private var viewModel: AnalyticsViewModel
     @State private var isVisible = false
 
+    init(analyticsService: any AnalyticsServicing) {
+        _viewModel = State(initialValue: AnalyticsViewModel(analyticsService: analyticsService))
+    }
+
+    /// Usado pela `MainTabView`: reaproveita o `SubscriptionServicing` do app,
+    /// que já envia o token do usuário logado (sem conta demo compartilhada).
     init(subscriptionService: any SubscriptionServicing) {
-        _viewModel = State(initialValue: AnalyticsViewModel(subscriptionService: subscriptionService))
+        self.init(analyticsService: SubscriptionAnalyticsBridge(subscriptionService: subscriptionService))
     }
 
     var body: some View {
@@ -37,11 +43,40 @@ struct AnalyticsView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .top) {
+            if let notice = viewModel.mockNotice {
+                mockNoticeBanner(notice)
+            }
+        }
+        .animation(.easeInOut, value: viewModel.mockNotice)
         .appScreenBackground()
         .navigationTitle(AppTab.dashboard.title)
         .task {
             await viewModel.load()
         }
+    }
+
+    private func mockNoticeBanner(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.icloud")
+                .foregroundStyle(.orange)
+            Text(message)
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                viewModel.dismissMockNotice()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityLabel("Fechar aviso")
+        }
+        .padding(12)
+        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 18)
+        .padding(.top, 4)
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     private var loadedContent: some View {
@@ -84,21 +119,38 @@ struct AnalyticsView: View {
 
 #Preview("Carregado") {
     NavigationStack {
-        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .sample))
+        AnalyticsView(analyticsService: MockAnalyticsService(mode: .sample))
     }
     .environment(AppTheme.preview)
 }
 
 #Preview("Vazio") {
     NavigationStack {
-        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .empty))
+        AnalyticsView(analyticsService: MockAnalyticsService(mode: .empty))
     }
     .environment(AppTheme.preview)
 }
 
 #Preview("Erro") {
     NavigationStack {
-        AnalyticsView(subscriptionService: MockSubscriptionService(mode: .failure("Sem conexão com o servidor.")))
+        AnalyticsView(analyticsService: MockAnalyticsService(mode: .failure("Sem conexão com o servidor.")))
+    }
+    .environment(AppTheme.preview)
+}
+
+#Preview("Servidor fora (mock)") {
+    struct InternalErrorService: AnalyticsServicing {
+        func fetchActiveSubscriptions() async throws -> [Subscription] {
+            throw APIError.serverError(statusCode: 500, message: "Erro interno no servidor.")
+        }
+
+        func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending] {
+            throw APIError.serverError(statusCode: 500, message: "Erro interno no servidor.")
+        }
+    }
+
+    return NavigationStack {
+        AnalyticsView(analyticsService: InternalErrorService())
     }
     .environment(AppTheme.preview)
 }
