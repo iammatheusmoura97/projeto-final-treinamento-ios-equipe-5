@@ -183,6 +183,18 @@ nonisolated struct APIClient: Sendable {
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.invalidResponse
         }
+        
+#if DEBUG
+let hasAuthorization = request.value(
+    forHTTPHeaderField: "Authorization"
+) != nil
+
+print(
+    "[API] \(request.httpMethod ?? "?") \(request.url?.path ?? "?") " +
+    "HTTP \(httpResponse.statusCode) | Authorization presente: \(hasAuthorization)"
+)
+#endif
+
 
         guard (200...299).contains(httpResponse.statusCode) else {
             let serverMessage = (try? JSONDecoder().decode(APIErrorEnvelope.self, from: data))?.error.message

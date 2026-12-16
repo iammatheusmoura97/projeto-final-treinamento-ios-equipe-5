@@ -36,17 +36,11 @@ struct BrandSelectionView: View {
         }
         .task {
             viewModel.configure(service: BrandService(
-                tokenProvider: { [authentication] in authentication.accessToken }
+                tokenProvider: { [authentication] in
+                    try await authentication.firebaseIDToken()
+                }
             ))
             await viewModel.loadBrands()
         }
     }
-}
-
-#Preview {
-    NavigationStack {
-        BrandSelectionView()
-    }
-    .environment(AuthenticationService.preview())
-    .environment(AppTheme.preview)
 }

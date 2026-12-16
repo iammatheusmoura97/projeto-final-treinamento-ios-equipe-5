@@ -3,12 +3,12 @@ import Foundation
 struct NewSubscriptionService: Sendable {
     private let apiClient: APIClient
     private let useMockAPI: Bool
-    private let tokenProvider: @MainActor @Sendable () -> String?
+    private let tokenProvider: @MainActor @Sendable () async throws -> String
 
     init(
         apiClient: APIClient = APIClient(),
         useMockAPI: Bool = AppConfiguration.useMockAPI,
-        tokenProvider: @escaping @MainActor @Sendable () -> String?
+        tokenProvider: @escaping @MainActor @Sendable () async throws -> String
     ) {
         self.apiClient = apiClient
         self.useMockAPI = useMockAPI
@@ -21,10 +21,7 @@ struct NewSubscriptionService: Sendable {
             return
         }
 
-        guard let token = await tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
-
+        let token = try await tokenProvider()
         let _: CreatedSubscriptionResponse = try await apiClient.post(
             path: "/api/subscriptions",
             body: payload,

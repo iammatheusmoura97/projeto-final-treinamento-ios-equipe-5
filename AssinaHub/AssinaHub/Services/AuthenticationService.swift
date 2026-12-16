@@ -54,6 +54,10 @@ final class AuthenticationService: AuthenticationServicing {
         self.accessToken = initialToken
     }
     
+    func firebaseIDToken() async throws -> String {
+        try await firebase.token()
+    }
+    
     @discardableResult
     func register(
         name: String,
