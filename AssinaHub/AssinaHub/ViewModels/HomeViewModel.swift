@@ -48,6 +48,8 @@ final class HomeViewModel {
     private(set) var categoryBreakdowns: [CategorySpending] = []
     private(set) var periodTotalSpendingText: String = AppFormatters.currency(0)
     private(set) var reminders: [SubscriptionReminder] = []
+    
+ 
 
     init(
         subscriptionService: any SubscriptionServicing,
@@ -73,6 +75,10 @@ final class HomeViewModel {
         selectedCategory?.title ?? "Total"
     }
 
+    var shouldShowEmptyState: Bool {
+        loadState == .loaded && subscriptions.isEmpty
+    }
+    
     func load(force: Bool = false) async {
         if !force, loadState == .loaded { return }
         if loadState != .loaded {

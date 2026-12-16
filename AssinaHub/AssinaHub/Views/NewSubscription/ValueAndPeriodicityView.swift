@@ -102,7 +102,9 @@ struct ValueAndPeriodicityView: View {
         .navigationTitle("Nova assinatura")
         .task {
             draft.configure(service: NewSubscriptionService(
-                tokenProvider: { [authentication] in authentication.accessToken }
+                tokenProvider: { [authentication] in
+                    try await authentication.firebaseIDToken()
+                }
             ))
         }
         .sheet(isPresented: $showBrandSheet) {
@@ -121,7 +123,9 @@ struct ValueAndPeriodicityView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .task {
                     brandsViewModel.configure(service: BrandService(
-                        tokenProvider: { [authentication] in authentication.accessToken }
+                        tokenProvider: { [authentication] in
+                            try await authentication.firebaseIDToken()
+                        }
                     ))
                     await brandsViewModel.loadBrands()
                 }

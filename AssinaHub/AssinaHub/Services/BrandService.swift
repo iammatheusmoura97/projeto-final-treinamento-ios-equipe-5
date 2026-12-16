@@ -3,12 +3,12 @@ import Foundation
 struct BrandService: Sendable {
     private let apiClient: APIClient
     private let useMockAPI: Bool
-    private let tokenProvider: @MainActor @Sendable () -> String?
+    private let tokenProvider: @MainActor @Sendable () async throws -> String
 
     init(
         apiClient: APIClient = APIClient(),
         useMockAPI: Bool = AppConfiguration.useMockAPI,
-        tokenProvider: @escaping @MainActor @Sendable () -> String?
+        tokenProvider: @escaping @MainActor @Sendable () async throws -> String
     ) {
         self.apiClient = apiClient
         self.useMockAPI = useMockAPI
@@ -20,9 +20,7 @@ struct BrandService: Sendable {
             return Self.sampleBrands
         }
 
-        guard let token = tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
+        let token = try await tokenProvider()
 
         let dtos: [BrandDTO] = try await apiClient.get(
             path: "/api/brands",
