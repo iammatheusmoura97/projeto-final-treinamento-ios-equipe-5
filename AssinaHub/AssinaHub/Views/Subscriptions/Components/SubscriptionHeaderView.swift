@@ -23,9 +23,7 @@ struct SubscriptionHeaderView: View {
 
             Spacer()
 
-            NavigationLink {
-                BrandSelectionView()
-            } label: {
+            NavigationLink(value: AppRoute.newSubscription) {
 
                 Image(systemName: "plus")
                     .font(.headline)

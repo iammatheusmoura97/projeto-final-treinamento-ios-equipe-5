@@ -63,9 +63,9 @@ struct ValueAndPeriodicityView: View {
             .pickerStyle(.inline)
             .listRowBackground(theme.homeCardBackground)
             
-            Section("Vencimento") {
+            Section("Primeiro pagamento") {
                 DatePicker(
-                    "Data de vencimento",
+                    "Primeiro pagamento",
                     selection: $draft.dueDate,
                     displayedComponents: .date
                 )
