@@ -1,5 +1,7 @@
 import SwiftUI
 
+import Foundation
+
 struct SubscriptionFilterBarView: View {
 
     @Binding var selectedStatus: SubscriptionStatus

@@ -26,10 +26,6 @@ final class AnalyticsViewModel {
         self.mockService = mockService
     }
 
-    convenience init() {
-        self.init(analyticsService: AnalyticsService())
-    }
-
     convenience init(subscriptionService: any SubscriptionServicing) {
         self.init(analyticsService: SubscriptionAnalyticsBridge(subscriptionService: subscriptionService))
     }

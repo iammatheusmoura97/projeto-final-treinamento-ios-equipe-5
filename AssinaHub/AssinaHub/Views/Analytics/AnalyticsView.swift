@@ -8,17 +8,10 @@ struct AnalyticsView: View {
         _viewModel = State(initialValue: AnalyticsViewModel(analyticsService: analyticsService))
     }
 
-    init() {
-        self.init(analyticsService: AnalyticsService())
-    }
-
-    /// Sobrecarga mantida para compatibilidade com a chamada existente na `MainTabView` sem alterá-la.
+    /// Usado pela `MainTabView`: reaproveita o `SubscriptionServicing` do app,
+    /// que já envia o token do usuário logado (sem conta demo compartilhada).
     init(subscriptionService: any SubscriptionServicing) {
-        let isXcodePreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
-        let service: any AnalyticsServicing = isXcodePreview
-            ? SubscriptionAnalyticsBridge(subscriptionService: subscriptionService)
-            : AnalyticsService()
-        self.init(analyticsService: service)
+        self.init(analyticsService: SubscriptionAnalyticsBridge(subscriptionService: subscriptionService))
     }
 
     var body: some View {
