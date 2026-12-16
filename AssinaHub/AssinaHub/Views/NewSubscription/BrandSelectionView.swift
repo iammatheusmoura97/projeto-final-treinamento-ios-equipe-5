@@ -4,6 +4,8 @@ struct BrandSelectionView: View {
     
     @Environment(AuthenticationService.self) private var authentication
     @Environment(AppTheme.self) private var theme
+    @Environment(AppRouter.self) private var appRouter
+    @Environment(\.dismiss) private var dismiss
     @State private var viewModel = SubscriptionViewModel()
     @State private var selectedBrand: Brand?
     
@@ -31,7 +33,9 @@ struct BrandSelectionView: View {
         .appScreenBackground()
         .navigationDestination(item: $selectedBrand) { itemBrand in
             ValueAndPeriodicityView(itemBrand: itemBrand) {
-                selectedBrand = nil
+                appRouter.selectedTab = .subscriptions
+                appRouter.router(for: .subscriptions).path.removeAll()
+                dismiss()
             }
         }
         .task {

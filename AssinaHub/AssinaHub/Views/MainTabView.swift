@@ -48,6 +48,8 @@ struct MainTabView: View {
         switch route {
         case .profile:
             ProfileView(authentication: authentication)
+        case .newSubscription:
+            BrandSelectionView()
         }
     }
 }
