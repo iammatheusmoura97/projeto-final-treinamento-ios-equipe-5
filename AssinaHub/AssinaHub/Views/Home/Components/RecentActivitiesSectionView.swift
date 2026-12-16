@@ -6,7 +6,7 @@ struct RecentActivitiesSectionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Próximas Renovações")
+            Text("Últimas Renovações")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.primary)
 
