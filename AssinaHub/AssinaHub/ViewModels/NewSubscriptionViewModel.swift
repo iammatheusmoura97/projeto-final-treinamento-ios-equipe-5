@@ -37,7 +37,7 @@ final class NewSubscriptionViewModel {
             self.periodicity = subscription.billingCycle == .yearly
                 ? "Anualmente"
                 : "Mensalmente"
-            self.category = SubscriptionCategory(
+            self.category = Category(
                 rawValue: subscription.category.rawValue
             ) ?? .other
         }
