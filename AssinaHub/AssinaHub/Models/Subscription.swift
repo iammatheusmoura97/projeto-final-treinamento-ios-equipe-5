@@ -1,28 +1,5 @@
 import Foundation
 
-
-enum BillingCycle: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case monthly
-    case quarterly
-    case semiannual
-    case yearly
-    
-    var id: String { rawValue}
-    
-    var title: String {
-        switch self {
-        case .monthly:
-            "Mensal"
-        case .quarterly:
-            "Trimestral"
-        case .semiannual:
-            "Semestral"
-        case .yearly:
-            "Anual"
-        }
-    }
-}
-
 enum BillingCycle: String, CaseIterable, Identifiable, Hashable, Sendable {
     case monthly
     case quarterly
