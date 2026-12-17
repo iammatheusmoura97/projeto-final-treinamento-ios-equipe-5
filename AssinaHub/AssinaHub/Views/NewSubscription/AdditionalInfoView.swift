@@ -44,7 +44,7 @@ struct AdditionalInfoView: View {
             
             Section("Categoria") {
                 Picker("Categoria", selection: $draft.category) {
-                    ForEach(SubscriptionCategory.allCases) { item in
+                    ForEach(Category.allCases) { item in
                         Text(item.title).tag(item)
                     }
                 }

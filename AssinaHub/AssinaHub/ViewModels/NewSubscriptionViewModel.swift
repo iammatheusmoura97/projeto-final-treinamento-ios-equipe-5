@@ -13,7 +13,7 @@ final class NewSubscriptionViewModel {
     var periodicity = "Mensalmente"
     var dueDate: Date = .now
     var planName = ""
-    var category: SubscriptionCategory = .other
+    var category: Category = .other
     var paymentMethod = ""
     var remindMe: RemindMe = RemindMe.presets[0]
 
