@@ -116,7 +116,7 @@ struct RemoteSubscriptionService: SubscriptionServicing {
         )
 
         let dto: SubscriptionDTO = try await apiClient.put(
-            path: "/api/subscriptions/\(id.uuidString)",
+            path: "/api/subscriptions/\(id.uuidString.lowercased())",
             body: body,
             bearerToken: token
         )
@@ -235,6 +235,14 @@ private nonisolated struct SubscriptionBrandDTO: Decodable, Sendable {
             .figma
         case "youtube":
             .youtube
+        case "disney":
+            .disney
+        case "adobe":
+            .adobe
+        case "max":
+            .max
+        case "adguard":
+            .adguard
         default:
             .generic(
                 symbol: symbol ?? "creditcard.fill",

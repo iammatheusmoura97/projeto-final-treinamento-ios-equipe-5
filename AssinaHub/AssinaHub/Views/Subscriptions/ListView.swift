@@ -7,8 +7,11 @@ struct ListView: View {
     @State private var viewModel = ListViewModel()
     @State private var selectedSubscription: Subscription?
     
+    private let subscriptionService: any SubscriptionServicing
+    
     init(service: any SubscriptionServicing) {
-            _viewModel = State(initialValue: ListViewModel(service: service))
+        self.subscriptionService = service
+        _viewModel = State(initialValue: ListViewModel(service: service))
         }
 
     var body: some View {
@@ -84,9 +87,18 @@ struct ListView: View {
             }
             .appScreenBackground()
             .sheet(item: $selectedSubscription) { subscription in
+                DetailView(
+                    subscription: subscription,
+                    subscriptionService: subscriptionService,
+                    onSaved: {
+                        selectedSubscription = nil
 
-                DetailView(subscription: subscription)
-        }
+                        Task {
+                            await viewModel.loadSubscriptions()
+                        }
+                    }
+                )
+            }
         .task {
             await viewModel.loadSubscriptions()
         }

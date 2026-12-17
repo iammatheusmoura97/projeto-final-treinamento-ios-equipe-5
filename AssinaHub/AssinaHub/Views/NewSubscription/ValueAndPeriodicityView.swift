@@ -10,10 +10,26 @@ struct ValueAndPeriodicityView: View {
     @State private var showAmountError = false
     @State private var showBrandSheet = false
     
+    let subscription: Subscription?
+    private let subscriptionService: (any SubscriptionServicing)?
+    
     private let onSaved: () -> Void
     
-    init(itemBrand: Brand, onSaved: @escaping () -> Void = {}) {
-        _draft = State(wrappedValue: NewSubscriptionViewModel(brand: itemBrand))
+    init(
+        itemBrand: Brand,
+        subscription: Subscription? = nil,
+        subscriptionService: (any SubscriptionServicing)? = nil,
+        onSaved: @escaping () -> Void = {}
+    ) {
+        self.subscription = subscription
+        self.subscriptionService = subscriptionService
+        
+        _draft = State(
+            wrappedValue: NewSubscriptionViewModel(
+                brand: itemBrand,
+                subscription:subscription
+                )
+        )
         self.onSaved = onSaved
     }
     
@@ -26,11 +42,13 @@ struct ValueAndPeriodicityView: View {
                     Text(draft.brand.name)
                         .font(.body)
                     Spacer()
-                    Button("Editar") {
-                        showBrandSheet = true
+                    if subscription == nil {
+                        Button("Editar") {
+                            showBrandSheet = true
+                        }
+                        .font(.subheadline)
+                        .buttonStyle(.borderless)
                     }
-                    .font(.subheadline)
-                    .buttonStyle(.borderless)
                 }
                 .listRowBackground(theme.homeCardBackground)
             }
@@ -99,13 +117,18 @@ struct ValueAndPeriodicityView: View {
             }
             .padding(.horizontal)
         }
-        .navigationTitle("Nova assinatura")
+        .navigationTitle(subscription == nil ? "Nova assinatura" : "Editar assinatura")
         .task {
             draft.configure(service: NewSubscriptionService(
                 tokenProvider: { [authentication] in
                     try await authentication.firebaseIDToken()
                 }
             ))
+            if let subscriptionService {
+                draft.configure(
+                    subscriptionService: subscriptionService
+                )
+            }
         }
         .sheet(isPresented: $showBrandSheet) {
             NavigationStack {
