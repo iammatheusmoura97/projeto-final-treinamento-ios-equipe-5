@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>312448300479-0mjrc5tc3nr8n86cchr09ps1hk3238m8.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.312448300479-0mjrc5tc3nr8n86cchr09ps1hk3238m8</string>
+	<key>API_KEY</key>
+	<string>AIzaSyDYGd21WMwh_KWA3li0xMOXp6PGWTSg364</string>
+	<key>GCM_SENDER_ID</key>
+	<string>312448300479</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>devplaceholder.SLWY9XM5.AssinaHub</string>
+	<key>PROJECT_ID</key>
+	<string>assinahub</string>
+	<key>STORAGE_BUCKET</key>
+	<string>assinahub.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:312448300479:ios:8466ab7c9d9c398ad41d0a</string>
+</dict>
+</plist>
