@@ -1,4 +1,4 @@
-
+import Foundation
 
 nonisolated enum AppConfiguration {
     // true: formulário por e-mail e senha habilitado
