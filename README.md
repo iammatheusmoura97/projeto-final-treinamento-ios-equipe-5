@@ -15,6 +15,26 @@ O AssinaHub ajuda a visualizar serviços recorrentes em um só lugar: gastos men
 - **Configurações:** tema Sistema, Claro ou Escuro, com preferência persistida.
 - **Perfil:** dados da sessão e logout.
 
+## Telas
+ 
+ <img width="220" alt="BemVindo" src="https://github.com/user-attachments/assets/51c8a557-f4b4-42c5-a9d1-905ef3e8892d" />
+ <img width="220" alt="home1" src="https://github.com/user-attachments/assets/a0769dbb-31cf-4f75-a507-0dba766b3de7" />
+ <img width="220" alt="home2" src="https://github.com/user-attachments/assets/ec4fcfcb-6d8b-4346-9377-9892be8c106e" />
+ <img width="220" alt="lembretes" src="https://github.com/user-attachments/assets/81cfda76-e74a-4a3d-a1d5-18ce07a98dd1" />
+ <img width="220" alt="perfil" src="https://github.com/user-attachments/assets/d41feeb1-b629-4bc7-95bb-482e4040b141" />
+ <img width="220" alt="assinaturas01" src="https://github.com/user-attachments/assets/17c59d2d-bcb6-4402-955d-382f321b9014" />
+ <img width="220" alt="assinaturas02" src="https://github.com/user-attachments/assets/6601c166-0ddf-4935-bb2d-16ab28b454cb" />
+ <img width="220" alt="novaAssinatura01" src="https://github.com/user-attachments/assets/10a40625-8e7f-468e-be80-bd187179c24c" />
+ <img width="220" alt="novaAssinatura02" src="https://github.com/user-attachments/assets/9edba682-31eb-41e2-9ee1-c224794c1219" />
+ <img width="220" alt="novaAssinatura03" src="https://github.com/user-attachments/assets/1b26eb20-8cb3-4cd3-8978-caacbfafc1cc" />
+ <img width="220" alt="dashboard" src="https://github.com/user-attachments/assets/d5f70d83-b163-4891-a842-4980d9dfc880" />
+ <img width="220" alt="configuracao" src="https://github.com/user-attachments/assets/6783ecb4-6557-49e0-83b3-928b91bae7a5" />
+
+
+
+
+
+
 ## Arquitetura
 Estrutura inspirada em MVVM com SwiftUI, `@Observable`, serviços e protocolos.
 
