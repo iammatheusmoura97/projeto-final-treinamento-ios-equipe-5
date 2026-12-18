@@ -76,6 +76,10 @@ enum SubscriptionBrand: Hashable, Sendable {
     case icloud
     case figma
     case youtube
+    case disney
+    case adobe
+    case max
+    case adguard
     case generic(symbol: String, tintHex: UInt)
 }
 

@@ -42,7 +42,11 @@ struct HomeView: View {
                     .buttonStyle(.borderedProminent)
                 }
             case .loaded:
-                loadedContent
+                if viewModel.subscriptions.isEmpty {
+                    emptyContent
+                } else {
+                    loadedContent
+                }
             }
         }
         .appScreenBackground()
@@ -88,6 +92,21 @@ struct HomeView: View {
         .task {
             await viewModel.load()
         }
+    }
+    
+    private var emptyContent: some View {
+        ContentUnavailableView {
+            Label("Nenhuma assinatura cadastrada", systemImage: "creditcard")
+        } description: {
+            Text("Cadastre uma assinatura para acompanhar seus gastos.")
+        } actions: {
+            Button("Ver assinaturas") {
+                appRouter.selectedTab = .subscriptions
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 24)
     }
 
     private var loadedContent: some View {

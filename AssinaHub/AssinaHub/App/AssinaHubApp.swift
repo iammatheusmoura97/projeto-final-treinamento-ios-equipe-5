@@ -28,16 +28,27 @@ struct AssinaHubApp: App {
 
         _authentication = State(initialValue: authService)
 
-        if AppConfiguration.useMockAPI {
-            subscriptionService = MockSubscriptionService()
-        } else {
-            subscriptionService = RemoteSubscriptionService(
-                apiClient: apiClient,
-                tokenProvider: { [weak authService] in
-                    authService?.accessToken
+//        if AppConfiguration.useMockAPI {
+//            subscriptionService = MockSubscriptionService()
+//        } else {
+//            subscriptionService = RemoteSubscriptionService(
+//                apiClient: apiClient,
+//                tokenProvider: { [weak authService] in
+//                    authService?.accessToken
+//                }
+//            )
+//        }
+        
+        subscriptionService = RemoteSubscriptionService(
+            apiClient: apiClient,
+            tokenProvider: { [weak authService] in
+                guard let authService else {
+                    throw APIError.missingAccessToken
                 }
-            )
-        }
+
+                return try await authService.firebaseIDToken()
+            }
+        )
     }
 
     var body: some Scene {

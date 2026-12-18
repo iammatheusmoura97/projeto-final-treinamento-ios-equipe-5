@@ -4,8 +4,12 @@ struct DetailView: View {
 
     @Environment(AppTheme.self) private var theme
     @Environment(\.dismiss) private var dismiss
+    
+    @State private var showEdit = false
 
     let subscription: Subscription
+    let subscriptionService: any SubscriptionServicing
+    let onSaved: () -> Void
 
     var body: some View {
 
@@ -147,8 +151,8 @@ struct DetailView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        NavigationLink {
-                            BrandSelectionView()
+                        Button {
+                            showEdit = true
                         } label: {
                             Label("Editar assinatura", systemImage: "pencil")
                         }
@@ -158,16 +162,27 @@ struct DetailView: View {
                         } label: {
                             Label("Fechar detalhes", systemImage: "xmark")
                         }
-
                     } label: {
                         Image(systemName: "ellipsis")
-                            .font(.headline)
                     }
                     .accessibilityLabel("Mais opções")
                 }
             }
+            .navigationDestination(isPresented: $showEdit) {
+                ValueAndPeriodicityView(
+                    itemBrand: subscription.brand.toBrand(
+                        name: subscription.name
+                    ),
+                    subscription: subscription,
+                    subscriptionService: subscriptionService,
+                    onSaved: {
+                        onSaved()
+                        dismiss()
+                    }
+                )
+            }
         }
-        .presentationDetents([.height(600), .large])
+        .presentationDetents([.height(800), .large])
         .presentationDragIndicator(.visible)
     }
 }

@@ -9,8 +9,19 @@ import UIKit
 @MainActor
 final class FirebaseAuthService {
     func signIn(email: String, password: String) async throws -> AppUser {
-        let result = try await Auth.auth().signIn(withEmail: email, password: password)
-        return map(result.user)
+        let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        do {
+            let result = try await Auth.auth().signIn(
+                withEmail: normalizedEmail,
+                password: password
+            )
+
+            return map(result.user)
+        } catch {
+
+            throw error
+        }
     }
     
     func signInWithGoogle() async throws -> AppUser {
@@ -79,9 +90,22 @@ final class FirebaseAuthService {
         return map(user)
     }
 
+//    func token() async throws -> String {
+//        guard let user = Auth.auth().currentUser else { throw FirebaseAuthError.noSession }
+//        return try await user.getIDToken()
+//    }
     func token() async throws -> String {
-        guard let user = Auth.auth().currentUser else { throw FirebaseAuthError.noSession }
-        return try await user.getIDToken()
+        guard let user = Auth.auth().currentUser else {
+            throw FirebaseAuthError.noSession
+        }
+
+        let result = try await user.getIDTokenResult(forcingRefresh: true)
+
+        #if DEBUG
+        print("[Firebase] ID token renovado | expira em: \(result.expirationDate)")
+        #endif
+
+        return result.token
     }
 
     func logout() throws {

@@ -70,7 +70,10 @@ struct AdditionalInfoView: View {
                     if draft.isSaving {
                         ProgressView().tint(.white)
                     } else {
-                        Text("Salvar assinatura")
+                        Text(draft.editingSubscription == nil
+                             ? "Salvar assinatura"
+                             : "Salvar alterações"
+                        )
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -83,7 +86,7 @@ struct AdditionalInfoView: View {
             .padding(.horizontal)
         }
         .appScreenBackground()
-        .navigationTitle("Nova assinatura")
+        .navigationTitle(draft.editingSubscription == nil ? "Nova assinatura" : "Editar assinatura")
     }
 }
 

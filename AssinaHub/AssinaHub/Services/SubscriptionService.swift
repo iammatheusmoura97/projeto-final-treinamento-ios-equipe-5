@@ -19,20 +19,18 @@ protocol SubscriptionServicing: Sendable {
 
 struct RemoteSubscriptionService: SubscriptionServicing {
     private let apiClient: APIClient
-    private let tokenProvider: @MainActor @Sendable () -> String?
+    private let tokenProvider: @MainActor @Sendable () async throws -> String
 
     init(
         apiClient: APIClient = APIClient(),
-        tokenProvider: @escaping @MainActor @Sendable () -> String?
+        tokenProvider: @escaping @MainActor @Sendable () async throws -> String
     ) {
         self.apiClient = apiClient
         self.tokenProvider = tokenProvider
     }
 
     func fetchHomeSnapshot() async throws -> HomeDashboardSnapshot {
-        guard let token = tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
+        let token = try await tokenProvider()
 
         let dto: HomeDashboardSnapshotDTO = try await apiClient.get(
             path: "/api/dashboard/home",
@@ -42,9 +40,7 @@ struct RemoteSubscriptionService: SubscriptionServicing {
     }
 
     func fetchReminders(days: Int) async throws -> [SubscriptionReminder] {
-        guard let token = tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
+        let token = try await tokenProvider()
 
         let dtos: [SubscriptionReminderDTO] = try await apiClient.get(
             path: "/api/dashboard/reminders",
@@ -55,9 +51,7 @@ struct RemoteSubscriptionService: SubscriptionServicing {
     }
 
     func fetchSpendingHistory(months: Int) async throws -> [MonthlySpending] {
-        guard let token = tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
+        let token = try await tokenProvider()
 
         let dtos: [MonthlySpendingDTO] = try await apiClient.get(
             path: "/api/dashboard/spending-history",
@@ -68,22 +62,19 @@ struct RemoteSubscriptionService: SubscriptionServicing {
     }
     
     func fetchSubscriptions() async throws -> [Subscription] {
-        guard let token = tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
+        let token = try await tokenProvider()
 
-        let dto: [SubscriptionDTO] = try await apiClient.get(
+        let dtos: [SubscriptionDTO] = try await apiClient.get(
             path: "/api/subscriptions",
             bearerToken: token
         )
-        return dto.map { $0.toModel() }
+
+        return dtos.map { $0.toModel() }
     }
     
     func updateStatus(id: UUID, isActive: Bool) async throws -> Subscription {
 
-        guard let token = tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
+        let token = try await tokenProvider()
         
         let body = UpdateStatusDTO(isActive: isActive)
 
@@ -98,9 +89,7 @@ struct RemoteSubscriptionService: SubscriptionServicing {
     
     func deleteSubscription(id: UUID) async throws {
 
-        guard let token = tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
+        let token = try await tokenProvider()
 
         try await apiClient.delete(
             path: "/api/subscriptions/\(id.uuidString.lowercased())",
@@ -113,9 +102,7 @@ struct RemoteSubscriptionService: SubscriptionServicing {
         subscription: Subscription
     ) async throws -> Subscription {
 
-        guard let token = tokenProvider() else {
-            throw APIError.missingAccessToken
-        }
+        let token = try await tokenProvider()
 
         let body = UpdateSubscriptionDTO(
             name: subscription.name,
@@ -129,7 +116,7 @@ struct RemoteSubscriptionService: SubscriptionServicing {
         )
 
         let dto: SubscriptionDTO = try await apiClient.put(
-            path: "/api/subscriptions/\(id.uuidString)",
+            path: "/api/subscriptions/\(id.uuidString.lowercased())",
             body: body,
             bearerToken: token
         )
@@ -248,6 +235,14 @@ private nonisolated struct SubscriptionBrandDTO: Decodable, Sendable {
             .figma
         case "youtube":
             .youtube
+        case "disney":
+            .disney
+        case "adobe":
+            .adobe
+        case "max":
+            .max
+        case "adguard":
+            .adguard
         default:
             .generic(
                 symbol: symbol ?? "creditcard.fill",

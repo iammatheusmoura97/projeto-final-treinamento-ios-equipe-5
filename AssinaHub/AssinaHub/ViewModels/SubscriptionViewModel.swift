@@ -20,7 +20,6 @@ class SubscriptionViewModel {
         self.service = service
     }
     
-//    https://svgl.app/?search=disney
     func loadBrands() async {
         guard let service else { return }
         isLoading = true

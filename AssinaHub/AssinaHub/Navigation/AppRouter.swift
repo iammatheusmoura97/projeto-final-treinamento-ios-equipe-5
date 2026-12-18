@@ -30,6 +30,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable, Sendable {
 
 enum AppRoute: Hashable, Sendable {
     case profile
+    case newSubscription
 }
 
 enum SheetDestination: Identifiable, Hashable, Sendable {
